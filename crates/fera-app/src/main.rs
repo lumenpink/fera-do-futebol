@@ -17,11 +17,12 @@ fn window_conf() -> Conf {
 async fn main() {
     loop {
         clear_background(Color::from_rgba(0xf7, 0xf5, 0xee, 0xff));
+        let label = format!(
+            "Fera do Futebol - spike M1 (tick {:.4}s)",
+            fera_core::TICK_DT
+        );
         draw_text(
-            &format!(
-                "Fera do Futebol - spike M1 (tick {:.4}s)",
-                fera_core::TICK_DT
-            ),
+            &label,
             40.0,
             80.0,
             36.0,
