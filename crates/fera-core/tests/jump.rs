@@ -232,3 +232,24 @@ fn wall_jump_empurra_para_longe_da_parede() {
     assert!(world.player().vel.x < -200.0, "empurrao para a esquerda");
     assert!(world.player().vel.y < -400.0);
 }
+
+#[test]
+fn wall_jump_com_toque_sobe_a_parede_do_greybox() {
+    // Playtest 2026-12-11: tocar Espaco no quique nao pode perder altura.
+    let mut world = World::new(Level::greybox());
+    let mut reached_top = false;
+    for _ in 0..120 * 20 {
+        let player = world.player();
+        let press = (player.grounded && player.pos.x > 3650.0 && player.pos.x < 3900.0)
+            || (!player.grounded && player.pos.x > 3820.0 && player.vel.y > -80.0);
+        world.step(IntentState {
+            move_x: 1.0,
+            jump_pressed: press,
+            jump_held: press, // toque: solta logo depois
+            ..Default::default()
+        });
+        let player = world.player();
+        reached_top |= player.pos.x > 3950.0 && player.pos.y < 420.0;
+    }
+    assert!(reached_top, "toques no wall-jump deveriam alcancar o plato");
+}
