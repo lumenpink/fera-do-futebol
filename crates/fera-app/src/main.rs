@@ -272,7 +272,7 @@ fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32),
 }
 #[cfg(test)]
 mod tests {
-    use super::{camera_target, intent_from_keys, Keys};
+    use super::{camera_target, intent_from_keys, merge_intents, stick_intent, Keys};
     use fera_core::Vec2;
 
     #[test]
@@ -309,5 +309,34 @@ mod tests {
             ..Default::default()
         });
         assert_eq!(intent.move_x, 0.0, "esquerda+direita se anulam");
+    }
+
+    #[test]
+    fn thumbstick_tem_zona_morta_e_carrinho_para_baixo() {
+        let intent = stick_intent(0.1, 0.0);
+        assert_eq!(intent.move_x, 0.0, "zona morta");
+        let intent = stick_intent(0.9, 0.8);
+        assert!(intent.move_x > 0.8);
+        assert!(intent.slide_held, "arrastar para baixo = carrinho");
+        assert!(intent.aim_y > 0.5);
+    }
+
+    #[test]
+    fn merge_soma_dispositivos_e_clampa() {
+        let a = fera_core::IntentState {
+            move_x: 1.0,
+            jump_pressed: true,
+            ..Default::default()
+        };
+        let b = fera_core::IntentState {
+            move_x: 1.0,
+            slide_held: true,
+            active_device: fera_core::ActiveDevice::Touch,
+            ..Default::default()
+        };
+        let merged = merge_intents(a, b);
+        assert_eq!(merged.move_x, 1.0);
+        assert!(merged.jump_pressed && merged.slide_held);
+        assert_eq!(merged.active_device, fera_core::ActiveDevice::Touch);
     }
 }
