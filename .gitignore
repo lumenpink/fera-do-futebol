@@ -1,0 +1,17 @@
+# Compilação Rust
+/target/
+**/*.rs.bk
+
+# Build web / empacotamento
+/dist/
+*.apk
+*.aab
+
+# Fontes brutos pesados fora do bundle (ver ADR-003)
+/art_src/
+
+# Temporários e editores
+*.tmp
+*.log
+.DS_Store
+.antigravity/

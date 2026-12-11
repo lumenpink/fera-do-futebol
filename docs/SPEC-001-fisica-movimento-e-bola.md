@@ -1,0 +1,193 @@
+# SPEC-001: Física de Movimento, Máquina de Estados e Mecânica da Bola
+
+- **Status:** Especificado (revisado em 2026-12-11)
+- **Escopo:** Física de plataforma baseada em embalo sobre polilinhas,
+  máquina de estados do jogador com pulo duplo, comportamento da bola
+  (posse real, rebote e `BallSpawner`), 3 corações com dano local e
+  checkpoint, e parâmetros iniciais de calibração. Tudo isto vive no
+  `fera-core` (`ADR-001`), determinístico e testável headless.
+
+---
+
+## 1. Camada de Intenção de Entrada (`IntentState`)
+
+Nenhum sistema de física ou animação lê hardware diretamente. Cada tick de
+simulação consome um `IntentState` consolidado pelo shell (`ADR-002`):
+
+| Campo | Tipo lógico | Semântica |
+| :--- | :--- | :--- |
+| `move_x` | Float `[-1.0, 1.0]` | Direção e intensidade horizontal desejada (zona morta aplicada na leitura analógica/touch). |
+| `jump_pressed` | Bool (borda de subida) | Aciona o jump buffer ou o pulo duplo no ar. |
+| `jump_held` | Bool (contínuo) | Altura variável do primeiro salto (soltar cedo corta a subida). |
+| `slide_held` | Bool (contínuo) | Mantém carrinho enquanto pressionado ou sob teto baixo. |
+| `kick_pressed` | Bool (borda de subida) | Tenta chute (no chão) ou voleio (no ar). Sem bola, não invoca nada. |
+| `aim_y` | Float `[-1.0, 1.0]` | Mira vertical do chute: para cima, rasante ou para baixo no ar. No teclado, setas/WASD; no touch, inclinação do thumbstick. |
+| `active_device` | Enum (`Keyboard`, `Gamepad`, `Touch`) | Só para ícones do HUD e tolerância extra de coyote time no touch. |
+
+A simulação roda em **timestep fixo de 120 Hz** com acumulador no shell e
+interpolação apenas na renderização. A 650 px/s, cada tick avança ~5,4 px —
+abaixo da espessura mínima de parede (32 px), sem tunneling e sem precisar
+de CCD.
+
+---
+
+## 2. Modelo Físico: Cápsula sobre Polilinhas
+
+O terreno sólido é um conjunto de **polilinhas de segmentos** (`SPEC-002`),
+não uma grade de tiles. O Pedro é uma cápsula (segmento vertical com raio)
+que desliza sobre os segmentos:
+
+* **Chão:** segmento cujo ângulo em relação à horizontal é ≤ 60° e que está
+  abaixo do centro da cápsula. A normal do segmento define o "para cima"
+  local; a tangente define a direção de corrida.
+* **Embalo:** em descida, a componente tangencial da gravidade
+  (`g · sin θ`) soma velocidade ao longo da tangente, até `v_max`. Em
+  subida, subtrai. Ao voltar ao plano, o excesso decai por atrito com
+  inércia de ~0,6 s.
+* **Snap ao chão:** ao descer uma rampa ou passar por um vértice convexo
+  em velocidade, a cápsula é projetada de volta ao segmento dentro de uma
+  distância de snap, para não "decolar" em cada quebra de polilinha.
+  Decolar só acontece em salto, mola ou borda de verdade.
+* **Parede:** segmento com ângulo > 60°. Bloqueia o avanço, habilita
+  `WallSlide`/`WallJump` no ar.
+* **Teto:** segmento acima da cápsula; força permanência em `Slide`
+  enquanto não houver altura livre para levantar.
+
+A bola é um **círculo** contra os mesmos segmentos, com restituição e
+atrito próprios. Cones e zagueiros são corpos simples roteirizados
+(derrubar = animação física procedural, sem solver de corpos rígidos).
+
+---
+
+## 3. Máquina de Estados do Personagem (`PlayerState`)
+
+```text
+                 ┌──────────────────────────┐
+                 │           Idle           │
+                 └────────────┬─────────────┘
+                              │ |move_x| > 0.1
+                              ▼
+┌──────────┐     ┌──────────────────────────┐     ┌──────────────────┐
+│  Slide   │◄───►│           Run            │────►│  Airborne (Jump) │
+└────┬─────┘     └────────────┬─────────────┘     └────────┬─────────┘
+     │                        │                            │ jump_pressed (1x no ar)
+     │                        ▼                            ▼
+     │           ┌──────────────────────────┐     ┌──────────────────┐
+     └──────────►│      SlopeMomentum       │◄───►│  DoubleJumpFlip  │
+                 └──────────────────────────┘     └────────┬─────────┘
+                                                           │ encosta parede
+                                                           ▼
+                                                  ┌──────────────────┐
+                                                  │    WallSlide     │
+                                                  └────────┬─────────┘
+                                                           │ jump_pressed
+                                                           ▼
+                                                  ┌──────────────────┐
+                                                  │     WallJump     │
+                                                  └──────────────────┘
+```
+
+### Regras de transição e sensação
+
+1. **Corrida e embalo (`Run` / `SlopeMomentum`):** no plano, acelera até
+   `v_base`; em descida (θ > 10°), a gravidade tangencial leva acima de
+   `v_base` até `v_max ≈ 1,8 × v_base`; o excesso decai no plano com
+   inércia de ~0,6 s, preservando embalo para saltos longos.
+2. **Carrinho (`Slide`):** altura da cápsula cai pela metade; sob teto
+   baixo, permanece em `Slide` mesmo soltando o comando, até haver espaço
+   para levantar. Em descida, atrito próximo de zero.
+3. **Salto, pulo duplo, coyote time e jump buffering:**
+   * Primeiro salto com corte de altura ao soltar o botão; coyote time de
+     100 ms (teclado/gamepad) e 140 ms (touch); jump buffering de 120 ms.
+   * `DoubleJumpFlip`: 1 vez por saída do chão (recarrega ao tocar o chão
+     ou executar `WallJump`); impulso vertical renovado, cambalhota
+     completa e partículas de giz no ponto do impulso.
+4. **Parede (`WallSlide`/`WallJump`):** encostar em parede no ar reduz a
+   queda a deslize controlado; pular aplica impulso diagonal de 45°,
+   recarrega o pulo duplo e bloqueia retorno contra a mesma parede por
+   150 ms.
+
+---
+
+## 4. Física da Bola: Posse Real, Perda e Reposição
+
+A bola não tem teleporte nem botão de invocação. Regras de posse por
+estado do Pedro — fechadas para não virar teleporte disfarçado:
+
+| Estado da bola | Comportamento | Transição |
+| :--- | :--- | :--- |
+| **`Dribbling`** | Bola cinemática junto aos pés, com leve quique sincronizado à velocidade. `has_ball = true`. | `kick_pressed` → `Kicked`; entrar em `Slide` → passe de carrinho (bola sai rasante à frente, `Kicked` fraco); `WallJump` ou queda longa → bola se solta (`Free`) no ponto onde estava. Pulo simples e pulo duplo mantêm a posse. |
+| **`Kicked`** | Alta velocidade, rastro de rabisco, derruba cones, desmonta zagueiros, ativa `KickSwitch`. Direção = frente do Pedro modulada por `aim_y`. | Ao colidir com alvo/parede, rebate com restituição; após 0,45 s sem impacto, vira `Free`. |
+| **`Free`** | Física completa: gravidade, quique, atrito no chão, rotação visual. Cair em `Hazard_Out` = perdida (`Despawned`), sem penalidade. | Pedro passar por cima no chão → `Dribbling`. |
+
+### Reposição condicional (`BallSpawner`)
+* Trechos de plataforma pura não penalizam estar sem bola.
+* Antes de qualquer desafio que exija chute (`KickSwitch`, sequência de
+  zagueiros), o level design coloca um `BallSpawner`: inativo se
+  `has_ball == true` ou se já houver bola livre na sala; caso contrário,
+  disponibiliza uma bola quicando para coletar ao passar.
+* **Garantia anti-softlock:** nenhuma porta ou interruptor dependente de
+  chute existe sem `BallSpawner` na mesma sala ou imediatamente antes.
+
+---
+
+## 5. Sistema de Vidas: 3 Corações, Dano Local e Checkpoint
+
+O Pedro começa cada ato com **3 corações**.
+
+* **Fontes de dano (4 gatilhos):** zagueiro-robô de papelão sem derrubá-lo
+  antes; bola pesada do Juizão; cartão vermelho do Juizão; queda em
+  abismo (`Hazard_Out`).
+* **Cone não tira coração.** Tropeçar num cone correndo derruba o cone,
+  freia o Pedro e toca o tropeço — punir com coração quem está embalado
+  puniria o core loop. Pular, dar carrinho ou acertar com a bola derruba o
+  cone sem frear.
+* **Enquanto restarem corações:** animação `Hurt` (~0,4 s), recuo leve,
+  −1 coração, 1,5 s de invulnerabilidade piscando, **continuando do ponto
+  onde está**. Queda em abismo devolve à última borda segura
+  (`LastSafeGround`, `SPEC-002`).
+* **Checkpoint:** um por ato, no meio do caminho (entidade `Checkpoint`).
+  Ao zerar os corações, a tela de Continue devolve ao checkpoint já
+  ativado — ou ao `PlayerSpawn`, se ainda não passou por ele — com
+  3 corações, bola nos pés e troféus coletados mantidos. Voltar ao início
+  de um ato de 3 minutos por três erros é punição desproporcional para o
+  público do jogo; o checkpoint é o meio-termo.
+
+---
+
+## 6. Tabela de Calibração Inicial
+
+| Parâmetro | Valor inicial | Observação |
+| :--- | :--- | :--- |
+| Timestep da simulação | 120 Hz fixo | Renderização interpolada; determinismo total. |
+| Gravidade do jogador | 1800 px/s² | Mais pesada que a real, sem sensação flutuante. |
+| Velocidade base (`v_base`) | 360 px/s | Corrida padrão no plano. |
+| Velocidade máxima (`v_max`) | 650 px/s | Embalando em rampas ou carrinho. |
+| Impulso do 1º salto | 680 px/s | Altura máxima ≈ 128 px (2 células). |
+| Impulso do pulo duplo | 600 px/s | Renovação limpa no ar. |
+| Invulnerabilidade pós-dano | 1,5 s | Evita perda múltipla no mesmo obstáculo. |
+| Gravidade da bola | 1200 px/s² | Mais leve que o jogador, facilita voleio. |
+| Velocidade do chute | 920 px/s | Cruza meia tela em ~0,7 s. |
+| Restituição da bola | 0,72 | Quique vivo e retorno previsível. |
+
+Estes números são ponto de partida para o spike M1, não verdade revelada:
+o critério de ajuste é o playtest, e cada mudança de calibração deve vir
+com o teste de replay atualizado no `fera-core`.
+
+---
+
+## 7. Árvore de Decisão para a Natasha
+
+* **Por que física própria sobre polilinhas, e não um motor de física?**
+  O jogo tem um personagem, uma bola e obstáculos roteirizados. Um solver
+  de corpos rígidos traria não-determinismo prático, tuning opaco e uma
+  segunda autoridade física. Cápsula + segmentos é auditável, testável e
+  faz exatamente o embalo que o design pede. Ver `ADR-001`.
+* **Por que o retorno é ao checkpoint, e não ao início da fase?** Com dano
+  local, cada coração já tem valor real de progressão. O Continue existe
+  para o fracasso acumulado; devolver ao início de um ato de 3 minutos
+  transformaria três tropeços em replay forçado. Checkpoint no meio
+  mantém consequência sem frustração.
+* **Por que cone não tira coração?** Porque o jogo recompensa embalo;
+  cobrar coração por estar rápido ensina o jogador a jogar devagar, o
+  oposto do design. Cone cobra velocidade, que é a moeda certa ali.
