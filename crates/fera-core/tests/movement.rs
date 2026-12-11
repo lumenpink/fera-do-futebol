@@ -138,3 +138,19 @@ fn greybox_correndo_sobe_o_half_pipe_ate_o_plato() {
     }
     assert!(reached_plateau, "nunca alcancou o plato do half-pipe");
 }
+
+#[test]
+fn cair_para_fora_da_pista_respawna_no_spawn() {
+    let level = Level {
+        segments: vec![seg(-200.0, 300.0, 400.0, 300.0)],
+        spawn: Vec2::new(100.0, 300.0),
+    };
+    let mut world = World::new(level);
+    let mut respawned = false;
+    for _ in 0..120 * 5 {
+        let events = world.step(right()).to_vec();
+        respawned |= events.contains(&fera_core::Event::Respawned);
+    }
+    assert!(respawned, "deveria respawnar ao cair fora da pista");
+    assert!(world.player().pos.y < 600.0, "nao pode cair para sempre");
+}
