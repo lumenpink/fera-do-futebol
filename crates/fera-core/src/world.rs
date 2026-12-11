@@ -1,8 +1,8 @@
 //! Mundo: um tick determinístico de 120 Hz sobre polilinhas.
 
-use crate::intent::IntentState;
+use crate::intent::{ActiveDevice, IntentState};
 use crate::level::{Level, Segment, Surface};
-use crate::player::{Player, PLAYER_RADIUS};
+use crate::player::{Player, PLAYER_HEIGHT, PLAYER_RADIUS, PLAYER_SLIDE_HEIGHT};
 use crate::vec2::Vec2;
 use crate::TICK_DT;
 
@@ -17,6 +17,16 @@ pub const MAX_FALL: f32 = 1150.0;
 pub const SNAP_DISTANCE: f32 = 20.0;
 /// Normal com `y` abaixo disto é chão (ângulo ≤ 60° da horizontal).
 pub const GROUND_NORMAL_Y: f32 = -0.5;
+pub const JUMP_IMPULSE: f32 = 680.0;
+pub const DOUBLE_JUMP_IMPULSE: f32 = 600.0;
+pub const WALL_JUMP_X: f32 = 420.0;
+pub const WALL_JUMP_Y: f32 = 620.0;
+pub const WALL_SLIDE_MAX_FALL: f32 = 180.0;
+pub const SLIDE_FRICTION: f32 = 110.0;
+pub const COYOTE_TICKS: u32 = 12;
+pub const COYOTE_TICKS_TOUCH: u32 = 17;
+pub const JUMP_BUFFER_TICKS: u32 = 14;
+pub const WALL_LOCKOUT_TICKS: u32 = 18;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Event {
@@ -36,6 +46,8 @@ pub struct World {
     double_jump_available: bool,
     wall_normal: Option<Vec2>,
     wall_lockout_ticks: u32,
+    jump_buffer_ticks: u32,
+    jump_cut_applied: bool,
 }
 
 impl World {
@@ -51,6 +63,8 @@ impl World {
             double_jump_available: true,
             wall_normal: None,
             wall_lockout_ticks: 0,
+            jump_buffer_ticks: 0,
+            jump_cut_applied: false,
         }
     }
 
@@ -80,10 +94,29 @@ impl World {
             self.player.facing = intent.move_x.signum();
         }
 
-        if self.player.grounded {
-            self.ground_move(intent);
-        } else {
-            self.air_move(intent);
+        self.update_slide(intent);
+        if intent.jump_pressed {
+            self.jump_buffer_ticks = JUMP_BUFFER_TICKS;
+        }
+        let jumped = self.try_jump(intent);
+        if self.jump_buffer_ticks > 0 && !intent.jump_pressed {
+            self.jump_buffer_ticks -= 1;
+        }
+        if !jumped {
+            if self.player.grounded {
+                self.ground_move(intent);
+            } else {
+                self.air_move(intent);
+            }
+        }
+        // Corte de altura: soltar o botao subindo encurta o salto, uma vez.
+        if !intent.jump_held
+            && !self.player.grounded
+            && self.player.vel.y < -240.0
+            && !self.jump_cut_applied
+        {
+            self.player.vel.y *= 0.5;
+            self.jump_cut_applied = true;
         }
 
         self.player.pos = self.player.pos + self.player.vel * TICK_DT;
@@ -99,7 +132,15 @@ impl World {
         speed += Vec2::new(0.0, GRAVITY).dot(tangent) * TICK_DT;
 
         let dir = intent.move_x;
-        if dir.abs() > 0.1 {
+        if self.player.sliding {
+            let friction = SLIDE_FRICTION * TICK_DT;
+            if speed.abs() > friction {
+                speed -= speed.signum() * friction;
+            }
+            if dir.abs() > 0.1 && speed * dir.signum() < V_BASE {
+                speed += dir.signum() * RUN_ACCEL * 0.5 * TICK_DT;
+            }
+        } else if dir.abs() > 0.1 {
             let sign = dir.signum();
             if speed * sign < 0.0 {
                 speed += sign * BRAKE_ACCEL * TICK_DT;
@@ -131,7 +172,14 @@ impl World {
 
     fn air_move(&mut self, intent: IntentState) {
         self.player.vel.y = (self.player.vel.y + GRAVITY * TICK_DT).min(MAX_FALL);
-        let dir = intent.move_x;
+        if self.wall_normal.is_some() && self.player.vel.y > WALL_SLIDE_MAX_FALL {
+            self.player.vel.y = WALL_SLIDE_MAX_FALL;
+        }
+        let dir = if self.wall_lockout_ticks > 0 {
+            0.0
+        } else {
+            intent.move_x
+        };
         if dir.abs() > 0.1 {
             let sign = dir.signum();
             if self.player.vel.x * sign < V_BASE {
@@ -141,6 +189,83 @@ impl World {
                 }
             }
         }
+    }
+
+    fn update_slide(&mut self, intent: IntentState) {
+        if self.player.grounded && intent.slide_held && !self.player.sliding {
+            self.player.sliding = true;
+            self.player.height = PLAYER_SLIDE_HEIGHT;
+            self.events.push(Event::SlideStarted);
+        } else if self.player.sliding && !intent.slide_held && self.headroom_clear() {
+            self.player.sliding = false;
+            self.player.height = PLAYER_HEIGHT;
+        }
+    }
+
+    fn headroom_clear(&self) -> bool {
+        let mut probe = self.player;
+        probe.height = PLAYER_HEIGHT;
+        let (top, bottom) = probe.capsule_axis();
+        self.level.segments.iter().all(|seg| {
+            let (on_capsule, on_seg) = closest_points_between_segments(top, bottom, seg.a, seg.b);
+            (on_capsule - on_seg).length() >= PLAYER_RADIUS - 0.5
+                || seg.normal().y < GROUND_NORMAL_Y
+        })
+    }
+
+    fn ground_below_within(&self, distance: f32) -> bool {
+        let feet = self.player.pos;
+        self.level.segments.iter().any(|seg| {
+            if seg.normal().y >= GROUND_NORMAL_Y {
+                return false;
+            }
+            let closest = seg.closest_point(feet);
+            (0.0..=distance).contains(&(closest.y - feet.y)) && (closest.x - feet.x).abs() <= 24.0
+        })
+    }
+
+    /// Tenta consumir o jump buffer. Devolve se algum salto disparou.
+    fn try_jump(&mut self, intent: IntentState) -> bool {
+        if self.jump_buffer_ticks == 0 {
+            return false;
+        }
+        let coyote_limit = if intent.active_device == ActiveDevice::Touch {
+            COYOTE_TICKS_TOUCH
+        } else {
+            COYOTE_TICKS
+        };
+        if self.player.grounded || self.coyote_ticks <= coyote_limit {
+            let normal = self.player.ground_normal;
+            let tangent = Vec2::new(-normal.y, normal.x);
+            let speed = self.player.vel.dot(tangent);
+            self.player.vel = tangent * speed + normal * JUMP_IMPULSE;
+            self.player.grounded = false;
+            self.coyote_ticks = u32::MAX / 2;
+            self.jump_buffer_ticks = 0;
+            self.jump_cut_applied = false;
+            self.events.push(Event::Jumped);
+            return true;
+        }
+        if let Some(wall) = self.wall_normal {
+            self.player.vel = Vec2::new(wall.x * WALL_JUMP_X, -WALL_JUMP_Y);
+            self.player.facing = wall.x.signum();
+            self.double_jump_available = true;
+            self.wall_lockout_ticks = WALL_LOCKOUT_TICKS;
+            self.jump_buffer_ticks = 0;
+            self.jump_cut_applied = false;
+            self.events.push(Event::WallJumped);
+            return true;
+        }
+        // Perto do chao, o buffer espera o pouso em vez de gastar o duplo.
+        if intent.jump_pressed && self.double_jump_available && !self.ground_below_within(56.0) {
+            self.player.vel.y = -DOUBLE_JUMP_IMPULSE;
+            self.double_jump_available = false;
+            self.jump_buffer_ticks = 0;
+            self.jump_cut_applied = false;
+            self.events.push(Event::DoubleJumped);
+            return true;
+        }
+        false
     }
 
     fn collide(&mut self, prev_pos: Vec2, was_grounded: bool) {
