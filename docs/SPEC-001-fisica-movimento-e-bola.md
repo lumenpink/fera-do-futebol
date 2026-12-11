@@ -237,3 +237,13 @@ excesso de embalo decai em ~0,6 s.
 * **Wall slide/jump:** encostado em parede no ar, queda limitada a
   180 px/s; saltar empurra a 420 px/s para longe da parede e 620 px/s
   para cima, com lockout de retorno de 150 ms (18 ticks).
+
+## Correções do primeiro playtest (ticket #9)
+
+* Segmento de chão da pista greybox fica abaixo de 50°: acima de 60° o
+  classificador trata como parede, e o half-pipe original terminava a
+  61°, virando parede invisível no topo da subida.
+* Borda de salto/chute no teclado é derivada da transição
+  solto→segurado no shell. `is_key_pressed` repete com o auto-repeat do
+  navegador e disparava a cambalhota segurando Espaço; cambalhota é só
+  no segundo toque.
