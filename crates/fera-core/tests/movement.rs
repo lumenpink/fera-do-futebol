@@ -125,3 +125,15 @@ fn sem_input_excesso_de_embalo_decai_e_para() {
         world.player().vel.length()
     );
 }
+
+#[test]
+fn greybox_correndo_sobe_o_half_pipe_ate_o_plato() {
+    // Playtest 2026-12-11: o topo do half-pipe nao pode virar parede.
+    let mut world = World::new(Level::greybox());
+    run(&mut world, right(), 120 * 10);
+    assert!(
+        world.player().pos.x > 2750.0 && world.player().pos.y < 520.0,
+        "deveria estar no plato: {:?}",
+        world.player().pos
+    );
+}

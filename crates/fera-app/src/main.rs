@@ -448,7 +448,7 @@ fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32),
 }
 #[cfg(test)]
 mod tests {
-    use super::{camera_target, intent_from_keys, merge_intents, stick_intent, Keys};
+    use super::{camera_target, intent_from_keys, merge_intents, press_edge, stick_intent, Keys};
     use fera_core::Vec2;
 
     #[test]
@@ -514,5 +514,13 @@ mod tests {
         assert_eq!(merged.move_x, 1.0);
         assert!(merged.jump_pressed && merged.slide_held);
         assert_eq!(merged.active_device, fera_core::ActiveDevice::Touch);
+    }
+
+    #[test]
+    fn segurar_espaco_nao_repete_a_borda() {
+        assert!(press_edge(false, true), "primeiro toque");
+        assert!(!press_edge(true, true), "segurando: sem repeat");
+        assert!(!press_edge(true, false), "soltando");
+        assert!(press_edge(false, true), "segundo toque");
     }
 }
