@@ -64,3 +64,16 @@ também a forma de testar visualmente durante o desenvolvimento.
   * Se o gamepad via `gamepads` falhar em algum alvo, a ordem é:
     contornar no shell → trocar a crate de gamepad → nunca vazar leitura
     de hardware para o `fera-core`.
+
+## Implementação do overlay touch e gamepad (ticket #6)
+
+* `gamepads` entra com `default-features = false` (plugin macroquad, sem
+  wasm-bindgen) e o JS `web/macroquad-gamepads-0.1.js` vendorizado.
+  Analógico esquerdo move (zona morta 0,18), botão sul salta, gatilho/
+  botão leste dá carrinho, botão oeste chuta.
+* Overlay touch: thumbstick flutuante na metade esquerda (arrastar para
+  baixo = carrinho, inclinação vertical vira `aim_y`), botões PULAR e
+  CHUTAR na direita. Overlay aparece no primeiro toque e some ao usar
+  teclado/gamepad; `active_device` acompanha o último input.
+* Merge de intenções: teclado, gamepad e touch somam no mesmo
+  `IntentState`, com `move_x` clampado em `[-1, 1]`.
