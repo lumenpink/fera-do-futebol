@@ -100,3 +100,8 @@ Câmera segue com lookahead proporcional à velocidade e suavização
 exponencial, presa aos limites da pista. Acumulador de timestep fixo de
 120 Hz com interpolação de posição entre ticks. Teclado: setas/AD movem,
 Espaço/W/↑ salta, S/↓ carrinho, R reinicia a pista.
+* Cambalhota do pulo duplo gira **para frente** (sentido do facing) e
+  dura uma volta (~0,57 s), parando de pé mesmo se encostar na parede
+  no meio — nunca girando até o chão (playtest 2026-12-11, #12).
+* Cair abaixo da pista respawna no spawn (evento `Respawned` no core),
+  em vez de cair para sempre fora da tela.
