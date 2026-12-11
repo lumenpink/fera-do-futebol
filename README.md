@@ -30,9 +30,11 @@ Google Drive são arquivo histórico e não devem ser editadas.
 
 ## Estado
 
-Documentação corrigida e alinhada em 2026-12-11. Próximo passo: spike
-jogável de movimento (marco M1) em pista greybox, publicado em Wasm para
-validação de sensação antes de qualquer conteúdo final.
+Documentação corrigida e alinhada em 2026-12-11; governança GOST no
+perfil Lilya instalada (`.gost/`), ciclo DD-TDD em 9 fases com tickets
+na Gambi. Em andamento: spike jogável de movimento (marco M1, ticket
+macro #8) em pista greybox, publicado em Wasm para validação de
+sensação antes de qualquer conteúdo final.
 
 Licença: GPLv3 (ver [LICENSE](LICENSE)).
 
