@@ -4,6 +4,18 @@
 //! alimenta ticks fixos de 120 Hz com `IntentState` e lê o estado do
 //! mundo para renderizar. Ver `docs/ADR-001` e `docs/SPEC-001`.
 
+mod intent;
+mod level;
+mod player;
+mod vec2;
+mod world;
+
+pub use intent::{ActiveDevice, IntentState};
+pub use level::{Level, Segment, Surface};
+pub use player::{Player, PLAYER_HEIGHT, PLAYER_RADIUS, PLAYER_SLIDE_HEIGHT};
+pub use vec2::Vec2;
+pub use world::{Event, World, GRAVITY, V_BASE, V_MAX};
+
 /// Timestep fixo da simulação, em segundos (120 Hz).
 pub const TICK_DT: f32 = 1.0 / 120.0;
 
