@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **docs:** specs 000-004 e ADRs 001-004 corrigidos como fonte única do projeto
+- **fix:** half-pipe subível e cambalhota só no segundo toque (closes #9)
 - **app:** gamepad e overlay touch via IntentState (closes #6)
 - **app:** shell macroquad greybox com câmera e teclado (closes #5)
 - **core:** salto, pulo duplo, coyote/buffer, carrinho e wall-jump (closes #4)
