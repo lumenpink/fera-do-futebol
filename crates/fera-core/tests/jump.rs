@@ -242,7 +242,7 @@ fn wall_jump_com_toque_sobe_a_parede_do_greybox() {
     for _ in 0..120 * 20 {
         let player = world.player();
         let ground_press = player.grounded && player.pos.x > 3650.0 && player.pos.x < 3900.0;
-        let wall_press = !player.grounded && player.pos.x > 3820.0 && player.vel.y > -80.0;
+        let wall_press = !player.grounded && player.pos.x > 3870.0 && player.vel.y > 100.0;
         if ground_press {
             hold_ticks = 36; // salto inicial segurado, como jogando
         }
