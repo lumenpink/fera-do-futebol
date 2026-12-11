@@ -251,3 +251,7 @@ excesso de embalo decai em ~0,6 s.
   para salto do chão e cambalhota, nunca para o quique na parede —
   senão tocar Espaço faz voltar à parede mais baixo do que saiu
   (playtest 2026-12-11, ticket #10).
+* Afastamento do wall-jump é 300 px/s: a 420 o retorno à parede levava
+  ~0,85 s e o ciclo perdia altura com timing humano, mesmo com impulso
+  cheio (ticket #11). Teste de regressão usa timing humano — tocar já
+  deslizando na parede — não o toque antecipado da simulação.
