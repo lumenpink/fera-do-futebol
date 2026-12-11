@@ -23,6 +23,12 @@ struct Keys {
     kick_pressed: bool,
 }
 
+/// Borda de subida derivada do estado segurado: imune ao auto-repeat
+/// do teclado no navegador (cambalhota só no segundo toque).
+fn press_edge(prev_held: bool, held: bool) -> bool {
+    held && !prev_held
+}
+
 fn intent_from_keys(keys: Keys) -> IntentState {
     IntentState {
         move_x: f32::from(keys.right) - f32::from(keys.left),
@@ -253,23 +259,26 @@ impl Shell {
 async fn main() {
     let mut shell = Shell::new();
     let mut gamepads = gamepads::Gamepads::new();
+    let mut prev_jump_held = false;
+    let mut prev_kick_held = false;
     let mut touch = TouchOverlay::default();
     loop {
         if is_key_pressed(KeyCode::R) {
             shell.reset();
         }
+        let jump_held =
+            is_key_down(KeyCode::Space) || is_key_down(KeyCode::W) || is_key_down(KeyCode::Up);
+        let kick_held = is_key_down(KeyCode::J) || is_key_down(KeyCode::X);
         let keys = Keys {
             left: is_key_down(KeyCode::Left) || is_key_down(KeyCode::A),
             right: is_key_down(KeyCode::Right) || is_key_down(KeyCode::D),
-            jump_pressed: is_key_pressed(KeyCode::Space)
-                || is_key_pressed(KeyCode::W)
-                || is_key_pressed(KeyCode::Up),
-            jump_held: is_key_down(KeyCode::Space)
-                || is_key_down(KeyCode::W)
-                || is_key_down(KeyCode::Up),
+            jump_pressed: press_edge(prev_jump_held, jump_held),
+            jump_held,
             slide: is_key_down(KeyCode::S) || is_key_down(KeyCode::Down),
-            kick_pressed: is_key_pressed(KeyCode::J) || is_key_pressed(KeyCode::X),
+            kick_pressed: press_edge(prev_kick_held, kick_held),
         };
+        prev_jump_held = jump_held;
+        prev_kick_held = kick_held;
         let keyboard_intent = intent_from_keys(keys);
         if intent_active(&keyboard_intent) {
             touch.visible = false;
