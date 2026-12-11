@@ -191,3 +191,31 @@ com o teste de replay atualizado no `fera-core`.
 * **Por que cone não tira coração?** Porque o jogo recompensa embalo;
   cobrar coração por estar rápido ensina o jogador a jogar devagar, o
   oposto do design. Cone cobra velocidade, que é a moeda certa ali.
+
+---
+
+## 8. Contrato de API do `fera-core` (ticket #3)
+
+Coordenadas em pixels, `y` para baixo, origem no canto superior esquerdo
+do mundo. `Player.pos` é o centro dos pés; a cápsula tem raio 16 px e
+altura 64 px em pé.
+
+```rust
+pub struct IntentState { move_x: f32, jump_pressed: bool, jump_held: bool,
+    slide_held: bool, kick_pressed: bool, aim_y: f32, active_device: ActiveDevice }
+pub struct Segment { a: Vec2, b: Vec2, surface: Surface } // Ground|OneWay|NetBounce
+pub struct Level { segments: Vec<Segment>, spawn: Vec2 }
+pub struct World { /* level, player, tick */ }
+impl World {
+    pub fn new(level: Level) -> Self;
+    pub fn step(&mut self, intent: IntentState) -> &[Event]; // 1 tick de 120 Hz
+    pub fn player(&self) -> &Player; // pos, vel, facing, grounded, ground_normal
+    pub fn level(&self) -> &Level;
+}
+```
+
+Invariantes testadas por replay headless: corrida no plano tende a
+`v_base` sem passar dele por input; descida ganha velocidade além de
+`v_base` até `v_max`; vértice convexo em descida não descola do chão
+(snap); parede a `v_max` não sofre tunneling; sem input no plano, o
+excesso de embalo decai em ~0,6 s.
