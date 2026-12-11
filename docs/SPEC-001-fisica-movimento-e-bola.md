@@ -219,3 +219,21 @@ Invariantes testadas por replay headless: corrida no plano tende a
 `v_base` até `v_max`; vértice convexo em descida não descola do chão
 (snap); parede a `v_max` não sofre tunneling; sem input no plano, o
 excesso de embalo decai em ~0,6 s.
+
+---
+
+## 9. Transições de salto, carrinho e parede (ticket #4)
+
+* **Salto:** impulso 680 px/s ao longo da normal do chão (altura ~128 px
+  no plano). Soltar o botão subindo corta `vel.y` pela metade, uma vez.
+* **Coyote time:** 100 ms (12 ticks) após sair do chão sem saltar; 140 ms
+  (17 ticks) no touch. **Jump buffer:** 120 ms (14 ticks) antes de pousar.
+* **Pulo duplo:** impulso vertical de 600 px/s, 1× por saída do chão;
+  recarrega ao pousar ou ao dar wall-jump.
+* **Carrinho (`Slide`):** altura 32 px enquanto `slide_held` no chão ou
+  sob teto baixo; atrito menor que o da corrida, gravidade tangencial
+  continua valendo (carrinho em descida embala). Levantar exige altura
+  livre de 64 px acima dos pés.
+* **Wall slide/jump:** encostado em parede no ar, queda limitada a
+  180 px/s; saltar empurra a 420 px/s para longe da parede e 620 px/s
+  para cima, com lockout de retorno de 150 ms (18 ticks).
