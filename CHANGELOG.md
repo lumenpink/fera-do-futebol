@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **docs:** specs 000-004 e ADRs 001-004 corrigidos como fonte única do projeto
+- **core:** salto, pulo duplo, coyote/buffer, carrinho e wall-jump (closes #4)
 - **core:** terreno em polilinhas, cápsula, corrida e embalo em rampa (closes #3)
 - **build:** workspace Rust fera-core/fera-app com build Wasm (closes #2)
 - **init:** anatomia inicial do repositório sob a norma GOST, perfil Lilya (closes #1)
