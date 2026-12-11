@@ -44,6 +44,172 @@ fn camera_target(pos: Vec2, vel: Vec2) -> Vec2 {
     )
 }
 
+/// Thumbstick (touch ou analógico) -> intenção, com zona morta.
+fn stick_intent(dx: f32, dy: f32) -> IntentState {
+    let dead = |v: f32| {
+        if v.abs() < 0.18 {
+            0.0
+        } else {
+            v.clamp(-1.0, 1.0)
+        }
+    };
+    IntentState {
+        move_x: dead(dx),
+        slide_held: dy > 0.55,
+        aim_y: dead(dy),
+        ..Default::default()
+    }
+}
+
+fn intent_active(intent: &IntentState) -> bool {
+    intent.move_x.abs() > 0.0
+        || intent.jump_pressed
+        || intent.jump_held
+        || intent.slide_held
+        || intent.kick_pressed
+}
+
+/// Soma intenções de dispositivos diferentes no mesmo tick.
+fn merge_intents(a: IntentState, b: IntentState) -> IntentState {
+    IntentState {
+        move_x: (a.move_x + b.move_x).clamp(-1.0, 1.0),
+        jump_pressed: a.jump_pressed || b.jump_pressed,
+        jump_held: a.jump_held || b.jump_held,
+        slide_held: a.slide_held || b.slide_held,
+        kick_pressed: a.kick_pressed || b.kick_pressed,
+        aim_y: if b.aim_y.abs() > a.aim_y.abs() {
+            b.aim_y
+        } else {
+            a.aim_y
+        },
+        active_device: if intent_active(&b) {
+            b.active_device
+        } else {
+            a.active_device
+        },
+    }
+}
+
+#[derive(Default)]
+struct TouchOverlay {
+    visible: bool,
+    stick: Option<(u64, Vec2, Vec2)>, // id, origem, atual
+    jump_held: bool,
+    kick_held: bool,
+}
+
+impl TouchOverlay {
+    fn poll(&mut self) -> IntentState {
+        let (width, height) = (screen_width(), screen_height());
+        let jump_center = Vec2::new(width - 110.0, height - 110.0);
+        let kick_center = Vec2::new(width - 250.0, height - 80.0);
+        let mut jump_pressed = false;
+        let mut kick_pressed = false;
+        self.jump_held = false;
+        self.kick_held = false;
+        for touch in touches() {
+            let pos = Vec2::new(touch.position.x, touch.position.y);
+            match touch.phase {
+                TouchPhase::Started => {
+                    self.visible = true;
+                    if (pos - jump_center).length() < 72.0 {
+                        jump_pressed = true;
+                    } else if (pos - kick_center).length() < 60.0 {
+                        kick_pressed = true;
+                    } else if pos.x < width / 2.0 {
+                        self.stick = Some((touch.id, pos, pos));
+                    }
+                }
+                TouchPhase::Moved => {
+                    if let Some((id, origin, current)) = &mut self.stick {
+                        if *id == touch.id {
+                            *current = pos;
+                            let _ = origin;
+                        }
+                    }
+                }
+                TouchPhase::Ended | TouchPhase::Cancelled => {
+                    if self.stick.is_some_and(|(id, _, _)| id == touch.id) {
+                        self.stick = None;
+                    }
+                }
+                TouchPhase::Stationary => {}
+            }
+            if (pos - jump_center).length() < 84.0 {
+                self.jump_held = true;
+            }
+            if (pos - kick_center).length() < 72.0 {
+                self.kick_held = true;
+            }
+        }
+        let mut intent = self
+            .stick
+            .map_or_else(IntentState::default, |(_, origin, current)| {
+                stick_intent((current.x - origin.x) / 70.0, (current.y - origin.y) / 70.0)
+            });
+        intent.jump_pressed = jump_pressed;
+        intent.jump_held = self.jump_held;
+        intent.kick_pressed = kick_pressed;
+        intent.active_device = fera_core::ActiveDevice::Touch;
+        intent
+    }
+
+    fn draw(&self) {
+        if !self.visible {
+            return;
+        }
+        let (width, height) = (screen_width(), screen_height());
+        let alpha = Color::new(0.110, 0.118, 0.149, 0.35);
+        if let Some((_, origin, current)) = self.stick {
+            draw_circle_lines(origin.x, origin.y, 70.0, 3.0, alpha);
+            let knob = origin + (current - origin) * 0.6;
+            draw_circle(knob.x, knob.y, 30.0, alpha);
+        } else {
+            draw_circle_lines(120.0, height - 120.0, 70.0, 3.0, alpha);
+        }
+        draw_circle_lines(width - 110.0, height - 110.0, 64.0, 3.0, alpha);
+        draw_text("PULAR", width - 145.0, height - 102.0, 28.0, alpha);
+        draw_circle_lines(width - 250.0, height - 80.0, 52.0, 3.0, alpha);
+        draw_text("CHUTAR", width - 292.0, height - 72.0, 24.0, alpha);
+    }
+}
+
+fn gamepad_intent(gamepads: &mut gamepads::Gamepads) -> IntentState {
+    gamepads.poll();
+    let mut intent = IntentState {
+        active_device: fera_core::ActiveDevice::Gamepad,
+        ..Default::default()
+    };
+    for pad in gamepads.all() {
+        let (stick_x, stick_y) = pad.left_stick();
+        intent = merge_intents(intent, {
+            let mut stick = stick_intent(stick_x, stick_y);
+            stick.active_device = fera_core::ActiveDevice::Gamepad;
+            stick
+        });
+        for button in pad.all_currently_pressed() {
+            match button {
+                gamepads::Button::ActionDown => intent.jump_held = true,
+                gamepads::Button::ActionRight | gamepads::Button::FrontRightLower => {
+                    intent.slide_held = true;
+                }
+                gamepads::Button::DPadLeft => intent.move_x = -1.0,
+                gamepads::Button::DPadRight => intent.move_x = 1.0,
+                gamepads::Button::DPadDown => intent.slide_held = true,
+                _ => {}
+            }
+        }
+        for button in pad.all_just_pressed() {
+            match button {
+                gamepads::Button::ActionDown => intent.jump_pressed = true,
+                gamepads::Button::ActionLeft => intent.kick_pressed = true,
+                _ => {}
+            }
+        }
+    }
+    intent
+}
+
 fn window_conf() -> Conf {
     Conf {
         window_title: "Fera do Futebol".to_owned(),
@@ -86,6 +252,8 @@ impl Shell {
 #[macroquad::main(window_conf)]
 async fn main() {
     let mut shell = Shell::new();
+    let mut gamepads = gamepads::Gamepads::new();
+    let mut touch = TouchOverlay::default();
     loop {
         if is_key_pressed(KeyCode::R) {
             shell.reset();
@@ -102,7 +270,14 @@ async fn main() {
             slide: is_key_down(KeyCode::S) || is_key_down(KeyCode::Down),
             kick_pressed: is_key_pressed(KeyCode::J) || is_key_pressed(KeyCode::X),
         };
-        let intent = intent_from_keys(keys);
+        let keyboard_intent = intent_from_keys(keys);
+        if intent_active(&keyboard_intent) {
+            touch.visible = false;
+        }
+        let intent = merge_intents(
+            merge_intents(keyboard_intent, gamepad_intent(&mut gamepads)),
+            touch.poll(),
+        );
 
         shell.accumulator = (shell.accumulator + get_frame_time()).min(0.25);
         let mut first_tick = true;
@@ -148,6 +323,7 @@ async fn main() {
         shell.camera = shell.camera + (target - shell.camera) * smoothing;
 
         draw(&shell, render_pos);
+        touch.draw();
         next_frame().await;
     }
 }

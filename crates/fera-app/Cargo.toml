@@ -12,3 +12,4 @@ workspace = true
 [dependencies]
 fera-core = { path = "../fera-core" }
 macroquad = "0.4"
+gamepads = { version = "0.1", default-features = false }
