@@ -34,4 +34,7 @@ Documentação corrigida e alinhada em 2026-12-11. Próximo passo: spike
 jogável de movimento (marco M1) em pista greybox, publicado em Wasm para
 validação de sensação antes de qualquer conteúdo final.
 
-Licença: a decidir.
+Licença: GPLv3 (ver [LICENSE](LICENSE)).
+
+Orgulhosamente produzido por uma [travesti latina](https://travesti.2lp.in/pt/) 🏳️‍⚧️ :)
+Fera do Futebol v0.1.0 • por [Lumen Pink](https://lumen.pink) • Brasil 🇧🇷 • [GPL-3.0-or-later](LICENSE)

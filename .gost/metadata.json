@@ -1,0 +1,13 @@
+{
+  "abstract": "Plataforma 2D de embalo em rabisco de caderno: Pedro, a bola e o Juizão do Apito Dourado, em Rust com núcleo determinístico e shell macroquad, Wasm primeiro.",
+  "schema_version": "1.0.0",
+  "site_type": "web",
+  "slug": "fera-do-futebol",
+  "summary": "Plataforma 2D de embalo em rabisco de caderno",
+  "tagline": "Pedro, a bola e o Juizão do Apito Dourado",
+  "tags": [
+    "gost",
+    "tulipa"
+  ],
+  "title": "Fera do Futebol"
+}

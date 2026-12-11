@@ -1,0 +1,10 @@
+# CCCP Local Configuration for Fera do Futebol (perfil Lilya)
+theme=ussr
+strict=true
+agent_var_lang=portuguese
+forge_type=forgejo
+forge_host=gambi.2lp.in
+forge_owner=lumen
+forge_repo=fera-do-futebol
+default_branch=main
+lang=pt-BR
