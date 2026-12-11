@@ -1,0 +1,12 @@
+[package]
+name = "fera-core"
+description = "Simulação determinística do Fera do Futebol, sem engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
