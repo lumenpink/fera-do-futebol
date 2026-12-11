@@ -247,3 +247,7 @@ excesso de embalo decai em ~0,6 s.
   solto→segurado no shell. `is_key_pressed` repete com o auto-repeat do
   navegador e disparava a cambalhota segurando Espaço; cambalhota é só
   no segundo toque.
+* Wall-jump é impulso cheio: o corte de subida ao soltar o botão vale
+  para salto do chão e cambalhota, nunca para o quique na parede —
+  senão tocar Espaço faz voltar à parede mais baixo do que saiu
+  (playtest 2026-12-11, ticket #10).
