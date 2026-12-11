@@ -20,7 +20,7 @@ pub const GROUND_NORMAL_Y: f32 = -0.5;
 pub const JUMP_IMPULSE: f32 = 680.0;
 pub const DOUBLE_JUMP_IMPULSE: f32 = 600.0;
 pub const WALL_JUMP_X: f32 = 420.0;
-pub const WALL_JUMP_Y: f32 = 620.0;
+pub const WALL_JUMP_Y: f32 = 700.0;
 pub const WALL_SLIDE_MAX_FALL: f32 = 180.0;
 pub const SLIDE_FRICTION: f32 = 110.0;
 pub const COYOTE_TICKS: u32 = 12;
@@ -252,7 +252,8 @@ impl World {
             self.double_jump_available = true;
             self.wall_lockout_ticks = WALL_LOCKOUT_TICKS;
             self.jump_buffer_ticks = 0;
-            self.jump_cut_applied = false;
+            // Quique na parede e impulso cheio: sem corte ao soltar.
+            self.jump_cut_applied = true;
             self.events.push(Event::WallJumped);
             return true;
         }

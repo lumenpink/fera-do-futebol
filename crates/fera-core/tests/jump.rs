@@ -238,14 +238,20 @@ fn wall_jump_com_toque_sobe_a_parede_do_greybox() {
     // Playtest 2026-12-11: tocar Espaco no quique nao pode perder altura.
     let mut world = World::new(Level::greybox());
     let mut reached_top = false;
+    let mut hold_ticks: u32 = 0;
     for _ in 0..120 * 20 {
         let player = world.player();
-        let press = (player.grounded && player.pos.x > 3650.0 && player.pos.x < 3900.0)
-            || (!player.grounded && player.pos.x > 3820.0 && player.vel.y > -80.0);
+        let ground_press = player.grounded && player.pos.x > 3650.0 && player.pos.x < 3900.0;
+        let wall_press = !player.grounded && player.pos.x > 3820.0 && player.vel.y > -80.0;
+        if ground_press {
+            hold_ticks = 36; // salto inicial segurado, como jogando
+        }
+        let held = hold_ticks > 0;
+        hold_ticks = hold_ticks.saturating_sub(1);
         world.step(IntentState {
             move_x: 1.0,
-            jump_pressed: press,
-            jump_held: press, // toque: solta logo depois
+            jump_pressed: ground_press || wall_press,
+            jump_held: held || wall_press, // quique e toque: solta depois
             ..Default::default()
         });
         let player = world.player();
