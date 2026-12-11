@@ -1,0 +1,3 @@
+[target.wasm32-unknown-unknown]
+# O plugin JS do gamepads fornece getGamepads em runtime (miniquad).
+rustflags = ["-C", "link-arg=--allow-undefined"]
