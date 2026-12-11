@@ -87,3 +87,16 @@ substituindo o gerado, sem mudar o jogo.
 * **Jitter semeado, nunca aleatório por frame:** o rabisco pode tremer de
   leve em movimento (charme), mas a semente vem do vértice/entidade, para
   o mundo não ferver parado.
+
+---
+
+## 6. Shell greybox do spike M1 (ticket #5)
+
+O shell desenha a pista greybox a partir da mesma polilinha da colisão:
+papel pautado com paralaxe, terreno em nanquim com hachura, Pedro como
+boneco de palitos animado pela velocidade (corrida, salto, cambalhota no
+pulo duplo, carrinho deitado) e HUD mínima com velocidade em px/s.
+Câmera segue com lookahead proporcional à velocidade e suavização
+exponencial, presa aos limites da pista. Acumulador de timestep fixo de
+120 Hz com interpolação de posição entre ticks. Teclado: setas/AD movem,
+Espaço/W/↑ salta, S/↓ carrinho, R reinicia a pista.
