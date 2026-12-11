@@ -324,7 +324,12 @@ async fn main() {
             shell.run_phase += player.vel.length() * get_frame_time() * 0.045;
         }
         if shell.flipping {
-            shell.flip_angle -= get_frame_time() * 9.0 * player.facing;
+            // Cambalhota para frente, uma volta e para de pe.
+            shell.flip_angle += get_frame_time() * 11.0 * player.facing;
+            if shell.flip_angle.abs() >= std::f32::consts::TAU {
+                shell.flipping = false;
+                shell.flip_angle = 0.0;
+            }
         }
 
         let target = camera_target(render_pos, player.vel);

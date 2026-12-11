@@ -35,6 +35,7 @@ pub enum Event {
     DoubleJumped,
     WallJumped,
     SlideStarted,
+    Respawned,
 }
 
 pub struct World {
@@ -121,6 +122,19 @@ impl World {
 
         self.player.pos = self.player.pos + self.player.vel * TICK_DT;
         self.collide(prev_pos, was_grounded);
+        // Cair para fora da pista respawna no spawn, sem cair para sempre.
+        let floor_y = self
+            .level
+            .segments
+            .iter()
+            .map(|segment| segment.a.y.max(segment.b.y))
+            .fold(f32::MIN, f32::max);
+        if self.player.pos.y > floor_y + 300.0 {
+            self.player = Player::new(self.level.spawn);
+            self.double_jump_available = true;
+            self.wall_normal = None;
+            self.events.push(Event::Respawned);
+        }
         &self.events
     }
 
