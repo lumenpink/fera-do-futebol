@@ -269,3 +269,6 @@ excesso de embalo decai em ~0,6 s.
 * 3 corações; dano de zagueiro/abismo com invulnerabilidade de 1,5 s;
   cone só freia. Checkpoint no meio da pista; zerar volta a ele com
   3 corações e bola nos pés.
+* Bola livre colide como círculo de raio 12 contra os mesmos segmentos,
+  restituição 0,72 e atrito de rolamento; abaixo da pista ela some
+  (`Despawned`) e o spawner repõe uma nova no ponto dele.
