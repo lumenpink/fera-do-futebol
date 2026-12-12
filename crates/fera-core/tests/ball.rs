@@ -162,3 +162,26 @@ fn pular_com_bola_da_chapeu_e_sobe_junto() {
     });
     assert!(world.ball().vel.x > 500.0, "voleio: {:?}", world.ball().vel);
 }
+
+#[test]
+fn passe_de_carrinho_para_perto() {
+    let mut world = World::new(Level::greybox());
+    let right = IntentState {
+        move_x: 1.0,
+        ..Default::default()
+    };
+    run(&mut world, right, 60);
+    let start_x = world.ball().pos.x;
+    world.step(IntentState {
+        move_x: 1.0,
+        slide_held: true,
+        ..Default::default()
+    });
+    run(&mut world, IntentState::default(), 120 * 4);
+    assert!(
+        world.ball().pos.x - start_x < 650.0,
+        "passe nao pode sair do cenario: {} -> {}",
+        start_x,
+        world.ball().pos.x
+    );
+}
