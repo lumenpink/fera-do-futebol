@@ -557,7 +557,7 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         draw_rectangle(width / 2.0 - 90.0, 44.0, 180.0 * charge, 12.0, SHIRT);
     }
     let build_label = format!("build {}", option_env!("FERA_BUILD").unwrap_or("dev"));
-    draw_text(&build_label, width / 2.0 - 40.0, 28.0, 20.0, PAUTA);
+    draw_text(&build_label, width - 150.0, 76.0, 26.0, INK);
     if shell.world.finished() {
         draw_text(
             "GOOOL! Ato 1 completo - R joga de novo",
