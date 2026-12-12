@@ -353,16 +353,25 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         )
     };
 
-    // Papel pautado com paralaxe leve.
+    // Papel pautado preso ao mundo: a pauta se move junto com o
+    // primeiro plano, como desenho no caderno.
     let pauta_gap = 36.0 * scale;
-    let offset_y = (-shell.camera.y * 0.3 * scale).rem_euclid(pauta_gap);
+    let offset_y = (height / 2.0 - shell.camera.y * scale).rem_euclid(pauta_gap);
     let mut y = offset_y;
     while y < height {
         draw_line(0.0, y, width, y, 1.0, PAUTA);
         y += pauta_gap;
     }
-    let margem_x = (120.0 - shell.camera.x * 0.3 * scale).rem_euclid(width);
-    draw_line(margem_x, 0.0, margem_x, height, 1.5, MARGEM);
+    let offset_x = (width / 2.0 - shell.camera.x * scale).rem_euclid(pauta_gap);
+    let mut x = offset_x;
+    while x < width {
+        draw_line(x, 0.0, x, height, 0.6, PAUTA);
+        x += pauta_gap;
+    }
+    let (margem_x, _) = to_screen(Vec2::new(90.0, 0.0));
+    if margem_x > 0.0 && margem_x < width {
+        draw_line(margem_x, 0.0, margem_x, height, 1.5, MARGEM);
+    }
 
     // Terreno: a mesma polilinha da colisão, em nanquim com hachura.
     for seg in &shell.world.level().segments {
