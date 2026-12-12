@@ -156,3 +156,34 @@ fn spawner_repoe_bola_perdida_no_abismo() {
     }
     assert!(respawned, "spawner deveria repor a bola perdida");
 }
+
+#[test]
+fn pular_com_bola_da_chapeu_e_sobe_junto() {
+    let mut world = World::new(Level::greybox());
+    run(&mut world, IntentState::default(), 10);
+    assert!(world.has_ball());
+    world.step(IntentState {
+        jump_pressed: true,
+        jump_held: true,
+        ..Default::default()
+    });
+    run(
+        &mut world,
+        IntentState {
+            jump_held: true,
+            ..Default::default()
+        },
+        25,
+    );
+    assert!(
+        world.ball().pos.y < 480.0,
+        "bola sobe junto no chapeu: {:?}",
+        world.ball().pos
+    );
+    // Voleio no ar com a bola perto.
+    world.step(IntentState {
+        kick_pressed: true,
+        ..Default::default()
+    });
+    assert!(world.ball().vel.x > 500.0, "voleio: {:?}", world.ball().vel);
+}
