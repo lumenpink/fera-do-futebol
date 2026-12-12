@@ -298,11 +298,20 @@ fn cabecada_no_pulo_manda_a_bola_para_frente() {
     let mut world = World::new(Level::greybox());
     run(&mut world, IntentState::default(), 10);
     // Chapeu: pula com a bola, ela sobe e cai na cabeca.
-    world.step(IntentState { move_x: 1.0, jump_pressed: true, jump_held: true, ..Default::default() });
+    world.step(IntentState {
+        move_x: 1.0,
+        jump_pressed: true,
+        jump_held: true,
+        ..Default::default()
+    });
     let mut headed = false;
     for _ in 0..120 * 2 {
         let events = world
-            .step(IntentState { move_x: 1.0, jump_held: true, ..Default::default() })
+            .step(IntentState {
+                move_x: 1.0,
+                jump_held: true,
+                ..Default::default()
+            })
             .to_vec();
         headed |= events.iter().any(|e| matches!(e, fera_core::Event::Headed));
     }
@@ -313,11 +322,33 @@ fn cabecada_no_pulo_manda_a_bola_para_frente() {
 fn bicicleta_na_cambalhota_chuta_forte() {
     let mut world = World::new(Level::greybox());
     run(&mut world, IntentState::default(), 10);
-    world.step(IntentState { move_x: 1.0, jump_pressed: true, jump_held: true, ..Default::default() });
-    run(&mut world, IntentState { move_x: 1.0, jump_held: true, ..Default::default() }, 20);
+    world.step(IntentState {
+        move_x: 1.0,
+        jump_pressed: true,
+        jump_held: true,
+        ..Default::default()
+    });
+    run(
+        &mut world,
+        IntentState {
+            move_x: 1.0,
+            jump_held: true,
+            ..Default::default()
+        },
+        20,
+    );
     // Cambalhota e chute no meio dela.
-    world.step(IntentState { move_x: 1.0, jump_pressed: true, jump_held: true, ..Default::default() });
-    world.step(IntentState { move_x: 1.0, kick_pressed: true, ..Default::default() });
+    world.step(IntentState {
+        move_x: 1.0,
+        jump_pressed: true,
+        jump_held: true,
+        ..Default::default()
+    });
+    world.step(IntentState {
+        move_x: 1.0,
+        kick_pressed: true,
+        ..Default::default()
+    });
     assert!(
         world.ball().vel.x > 1050.0,
         "bicicleta forte: {:?}",

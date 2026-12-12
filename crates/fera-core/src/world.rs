@@ -54,6 +54,8 @@ pub enum Event {
     ConeKnocked,
     BallTouched,
     BallPulled,
+    Headed,
+    BicycleKick,
     TrophyCollected { count: u32 },
     Finished,
     DefenderDown,
@@ -84,6 +86,8 @@ pub struct World {
     touch_cooldown_ticks: u32,
     kick_charge_ticks: u32,
     kick_charging: bool,
+    flip_ticks: u32,
+    header_cooldown_ticks: u32,
     trophies_taken: Vec<bool>,
     finished: bool,
 }
@@ -143,6 +147,8 @@ impl World {
             touch_cooldown_ticks: 0,
             kick_charge_ticks: 0,
             kick_charging: false,
+            flip_ticks: 0,
+            header_cooldown_ticks: 0,
             trophies_taken,
             finished: false,
         }
@@ -241,6 +247,8 @@ impl World {
         }
 
         self.invulnerable_ticks = self.invulnerable_ticks.saturating_sub(1);
+        self.flip_ticks = self.flip_ticks.saturating_sub(1);
+        self.header_cooldown_ticks = self.header_cooldown_ticks.saturating_sub(1);
         if let Some(checkpoint) = self.level.checkpoint {
             if !self.checkpoint_reached && (self.player.pos - checkpoint).length() < 60.0 {
                 self.checkpoint_reached = true;
@@ -418,6 +426,27 @@ impl World {
             self.ball.vel = Vec2::new(player.facing * 90.0, -720.0);
             self.ball.state = BallState::Free;
         }
+        // Cabecada: bola caindo na cabeca no ar sai para a frente.
+        let head = feet + Vec2::new(0.0, -64.0);
+        if !player.grounded
+            && self.header_cooldown_ticks == 0
+            && self.ball.state != BallState::Kicked
+            && self.ball.vel.y > -120.0
+            && (self.ball.pos - head).length() < 46.0
+        {
+            self.ball.vel = Vec2::new(player.facing * 560.0, -300.0);
+            self.ball.state = BallState::Free;
+            self.header_cooldown_ticks = 48;
+            self.events.push(Event::Headed);
+        }
+        // Bicicleta: chute durante a cambalhota do pulo duplo.
+        if self.flip_ticks > 0 && intent.kick_pressed && (self.ball.pos - feet).length() < 130.0 {
+            self.ball.vel = Vec2::new(player.facing * 1280.0, -160.0);
+            self.ball.state = BallState::Kicked;
+            self.ball.kick_ticks_left = KICK_TICKS;
+            self.kick_charging = false;
+            self.events.push(Event::BicycleKick);
+        }
         // Puxada: bola atras dos pes e toque no chute puxa ela para a
         // frente do novo sentido, controlada, sem disparar como chute.
         let ball_behind = (self.ball.pos.x - feet.x) * player.facing < -10.0;
@@ -449,7 +478,8 @@ impl World {
         let instant = near
             && intent.kick_pressed
             && !intent.kick_held
-            && !self.events.contains(&Event::BallPulled);
+            && !self.events.contains(&Event::BallPulled)
+            && !self.events.contains(&Event::BicycleKick);
         if release || instant {
             let charge = if release { self.kick_charge() } else { 0.0 };
             self.kick_charging = false;
@@ -719,6 +749,7 @@ impl World {
             self.double_jump_available = false;
             self.jump_buffer_ticks = 0;
             self.jump_cut_applied = false;
+            self.flip_ticks = 66;
             self.events.push(Event::DoubleJumped);
             return true;
         }
