@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **feat:** render da bola, entidades e HUD de corações (closes #17)
 - **chore:** build do M2 para playtest (closes #18)
 - **fix:** condução física com toquinhos, bola não gruda mais (closes #20)
+- **fix:** cone só cai com chute, não conduzindo (closes #21)
 - **fix:** cambalhota para frente, giro finito e respawn (closes #12)
 - **fix:** ciclo do wall-jump ganha altura com timing humano (closes #11)
 - **fix:** wall-jump com toque não perde altura (closes #10)
