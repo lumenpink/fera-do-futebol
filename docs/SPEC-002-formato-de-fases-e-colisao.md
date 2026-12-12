@@ -131,3 +131,7 @@ goal 6150 640
 Superfícies: `ground`, `oneway`, `net`. Parser no core com erro por
 linha, validação de spawn e segmentos, e `to_text` para o editor
 exportar a fase editada no mesmo formato.
+* Editor no jogo (#28): `E` alterna edição (simulação pausa), clique
+  marca pontos de uma polilinha, `Enter` fecha a cadeia em segmentos,
+  `T` põe troféu e `C` cone no cursor, `Backspace` desfaz o último
+  segmento, `X` exporta a fase em texto no console e na tela.
