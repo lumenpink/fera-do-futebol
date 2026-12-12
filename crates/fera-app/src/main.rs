@@ -503,6 +503,7 @@ fn draw_entities(shell: &Shell, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f
             let (ax, ay) = to_screen(gate.a);
             let (bx, by) = to_screen(gate.b);
             for i in 0..=4 {
+                #[allow(clippy::cast_precision_loss)]
                 let t = i as f32 / 4.0;
                 let y = ay + (by - ay) * t;
                 draw_line(ax - 14.0 * scale, y, ax + 14.0 * scale, y, 4.0 * scale, INK);
@@ -518,6 +519,7 @@ fn draw_entities(shell: &Shell, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f
         draw_circle_lines(x, y, 12.0 * scale, 2.5 * scale, INK);
         draw_circle(x, y, 4.5 * scale, INK);
         for i in 0..5 {
+            #[allow(clippy::cast_precision_loss)]
             let angle = i as f32 * std::f32::consts::TAU / 5.0 + ball.pos.x * 0.02;
             draw_circle(
                 x + angle.cos() * 9.0 * scale,
