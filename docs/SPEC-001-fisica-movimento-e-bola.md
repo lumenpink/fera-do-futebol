@@ -255,3 +255,17 @@ excesso de embalo decai em ~0,6 s.
   ~0,85 s e o ciclo perdia altura com timing humano, mesmo com impulso
   cheio (ticket #11). Teste de regressão usa timing humano — tocar já
   deslizando na parede — não o toque antecipado da simulação.
+
+## Bola no M2 (tickets #13–#16)
+
+* Pedro começa com a bola (`Dribbling`, cinemática nos pés).
+* `kick_pressed` com posse = chute rasante na direção do facing,
+  modulado por `aim_y`; no ar vira voleio para cima.
+* Carrinho com posse = passe rasante à frente; wall-jump ou queda
+  longa solta a bola (`Free`) onde estava. Pulo e cambalhota mantêm.
+* `Kicked` vira `Free` após 0,45 s sem impacto; bola livre quica com
+  restituição 0,72, é coletada ao passar por cima e o `BallSpawner`
+  só repõe se não houver bola em jogo.
+* 3 corações; dano de zagueiro/abismo com invulnerabilidade de 1,5 s;
+  cone só freia. Checkpoint no meio da pista; zerar volta a ele com
+  3 corações e bola nos pés.
