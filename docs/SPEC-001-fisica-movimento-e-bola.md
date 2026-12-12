@@ -286,3 +286,8 @@ excesso de embalo decai em ~0,6 s.
   dos pés; virar de direção deixa a bola rolando com a inércia dela
   até parar, e pular deixa a bola no chão. Chute e passe exigem a
   bola perto dos pés; voleio, perto no ar.
+* Pular com a bola (#22): saltar com a bola perto dos pés dá um
+  chapéu nela — ela sobe junto, um pouco à frente, e dá pra emendar
+  voleio com J no ar ou deixar cair e seguir conduzindo. Cone só
+  tomba com chute ou carrinho; encostar conduzindo tropeça e freia,
+  mas o cone fica de pé.
