@@ -109,3 +109,25 @@ Toda fase commitada passa por validação automática em `cargo test`:
 * **Posicionamento do `BallSpawner`:** logo após grandes sequências de
   abismos e antes de qualquer `KickSwitch` obrigatório. A validação do
   §5 cobra isso em teste, não na memória de quem desenhou a fase.
+
+## Formato de texto das fases (M3, #26)
+
+Uma entidade por linha, legível e diffável no Git, `#` comenta:
+
+```text
+spawn 120 560
+segment -400 560 700 560 ground
+segment 700 560 1400 900 ground
+checkpoint 2850 460
+spawner 2850 460
+cone 500 560
+defender 3550 760 160
+switch 5820 618
+gate 6000 640 6000 440
+trophy 900 700
+goal 6150 640
+```
+
+Superfícies: `ground`, `oneway`, `net`. Parser no core com erro por
+linha, validação de spawn e segmentos, e `to_text` para o editor
+exportar a fase editada no mesmo formato.
