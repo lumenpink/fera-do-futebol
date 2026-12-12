@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **fix:** escalada de parede estilo Fancy Pants (closes #34)
 - **feat:** subir a parede levando a bola (closes #35)
 - **feat:** chute carregado segurando J (closes #36)
+- **chore:** build pós-playtest publicado (closes #37)
 - **fix:** cambalhota para frente, giro finito e respawn (closes #12)
 - **fix:** ciclo do wall-jump ganha altura com timing humano (closes #11)
 - **fix:** wall-jump com toque não perde altura (closes #10)
