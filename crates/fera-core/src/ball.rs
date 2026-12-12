@@ -5,7 +5,7 @@ use crate::Vec2;
 pub const BALL_RADIUS: f32 = 12.0;
 pub const BALL_GRAVITY: f32 = 1200.0;
 pub const KICK_SPEED: f32 = 920.0;
-pub const PASS_SPEED: f32 = 560.0;
+pub const PASS_SPEED: f32 = 400.0;
 pub const BALL_RESTITUTION: f32 = 0.72;
 /// Ticks até um chute virar bola livre sem impacto (0,45 s).
 pub const KICK_TICKS: u32 = 54;
