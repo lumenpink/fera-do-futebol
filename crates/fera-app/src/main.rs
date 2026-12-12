@@ -380,19 +380,152 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         }
     }
 
-    draw_pedro(shell, render_pos, &to_screen, scale);
+    draw_entities(shell, &to_screen, scale);
+    if !shell.world.invulnerable() || (shell.world.tick() / 6) % 2 == 0 {
+        draw_pedro(shell, render_pos, &to_screen, scale);
+    }
 
     // HUD mínima do spike.
     let player = shell.world.player();
     let speed_label = format!("{:.0} px/s", player.vel.length());
     draw_text(&speed_label, 24.0, 40.0, 34.0, INK);
+    for i in 0..3 {
+        let x = 36.0 + i as f32 * 40.0;
+        let color = if i < shell.world.hearts() {
+            SHIRT
+        } else {
+            PAUTA
+        };
+        draw_circle(x - 8.0, 74.0, 10.0, color);
+        draw_circle(x + 8.0, 74.0, 10.0, color);
+        draw_triangle(
+            vec2(x - 17.0, 80.0),
+            vec2(x + 17.0, 80.0),
+            vec2(x, 104.0),
+            color,
+        );
+    }
+    if shell.world.has_ball() {
+        draw_text("com a bola - J chuta", 24.0, 140.0, 26.0, INK);
+    }
     draw_text(
-        "setas/AD move - espaco salta (2x = cambalhota) - S carrinho - R reinicia",
+        "setas/AD move - espaco salta (2x = cambalhota) - S carrinho - J chuta - R reinicia",
         24.0,
         height - 24.0,
         24.0,
         INK,
     );
+}
+
+fn draw_entities(shell: &Shell, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f32) {
+    let world = &shell.world;
+    let level = world.level();
+    // Bandeira de checkpoint.
+    if let Some(checkpoint) = level.checkpoint {
+        let (x, y) = to_screen(checkpoint);
+        draw_line(x, y, x, y - 90.0 * scale, 3.0 * scale, INK);
+        draw_triangle(
+            vec2(x, y - 90.0 * scale),
+            vec2(x, y - 58.0 * scale),
+            vec2(x + 44.0 * scale, y - 74.0 * scale),
+            SHIRT,
+        );
+    }
+    // Cones.
+    for cone in world.cones() {
+        let (x, y) = to_screen(cone.pos);
+        let orange = Color::new(0.941, 0.439, 0.149, 1.0);
+        if cone.knocked {
+            draw_triangle(
+                vec2(x - 26.0 * scale, y),
+                vec2(x + 26.0 * scale, y - 14.0 * scale),
+                vec2(x + 26.0 * scale, y),
+                orange,
+            );
+        } else {
+            draw_triangle(
+                vec2(x - 18.0 * scale, y),
+                vec2(x + 18.0 * scale, y),
+                vec2(x, y - 44.0 * scale),
+                orange,
+            );
+            draw_line(
+                x - 9.0 * scale,
+                y - 20.0 * scale,
+                x + 9.0 * scale,
+                y - 20.0 * scale,
+                5.0 * scale,
+                PAPER,
+            );
+        }
+    }
+    // Zagueiro de papelao.
+    let defender = world.defender();
+    if defender.alive {
+        let (x, y) = to_screen(defender.pos);
+        let cardboard = Color::new(0.780, 0.616, 0.384, 1.0);
+        draw_rectangle(
+            x - 26.0 * scale,
+            y - 84.0 * scale,
+            52.0 * scale,
+            84.0 * scale,
+            cardboard,
+        );
+        draw_rectangle_lines(
+            x - 26.0 * scale,
+            y - 84.0 * scale,
+            52.0 * scale,
+            84.0 * scale,
+            3.0 * scale,
+            INK,
+        );
+        draw_circle(x - 10.0 * scale, y - 62.0 * scale, 4.0 * scale, INK);
+        draw_circle(x + 10.0 * scale, y - 62.0 * scale, 4.0 * scale, INK);
+        draw_line(
+            x - 14.0 * scale,
+            y - 40.0 * scale,
+            x + 14.0 * scale,
+            y - 40.0 * scale,
+            3.0 * scale,
+            INK,
+        );
+    }
+    // Alvo do KickSwitch e portao.
+    if let Some(switch) = level.kick_switch {
+        let (x, y) = to_screen(switch);
+        let color = if world.gate_open() { PAUTA } else { SHIRT };
+        draw_circle_lines(x, y, 26.0 * scale, 4.0 * scale, color);
+        draw_circle(x, y, 8.0 * scale, color);
+    }
+    if !world.gate_open() {
+        if let Some(gate) = level.gate {
+            let (ax, ay) = to_screen(gate.a);
+            let (bx, by) = to_screen(gate.b);
+            for i in 0..=4 {
+                let t = i as f32 / 4.0;
+                let y = ay + (by - ay) * t;
+                draw_line(ax - 14.0 * scale, y, ax + 14.0 * scale, y, 4.0 * scale, INK);
+            }
+            draw_line(ax, ay, bx, by, 5.0 * scale, INK);
+        }
+    }
+    // Bola.
+    let ball = world.ball();
+    if ball.state != fera_core::BallState::Despawned {
+        let (x, y) = to_screen(ball.pos);
+        draw_circle(x, y, 12.0 * scale, Color::new(1.0, 1.0, 1.0, 1.0));
+        draw_circle_lines(x, y, 12.0 * scale, 2.5 * scale, INK);
+        draw_circle(x, y, 4.5 * scale, INK);
+        for i in 0..5 {
+            let angle = i as f32 * std::f32::consts::TAU / 5.0 + ball.pos.x * 0.02;
+            draw_circle(
+                x + angle.cos() * 9.0 * scale,
+                y + angle.sin() * 9.0 * scale,
+                2.2 * scale,
+                INK,
+            );
+        }
+    }
 }
 
 fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f32) {
