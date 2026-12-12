@@ -1,6 +1,6 @@
 //! Coracoes, checkpoint e Continue (ticket #15).
 
-use fera_core::{IntentState, Level, Segment, Surface, Vec2, World};
+use fera_core::{Event, IntentState, Level, Segment, Surface, Vec2, World};
 
 fn pit_level() -> Level {
     Level {
@@ -15,24 +15,27 @@ fn pit_level() -> Level {
     }
 }
 
-fn run(world: &mut World, intent: IntentState, ticks: u32) {
-    for _ in 0..ticks {
-        world.step(intent);
+/// Corre numa direção até o primeiro dano (queda no abismo).
+fn run_until_hurt(world: &mut World, move_x: f32) {
+    for _ in 0..120 * 6 {
+        let events = world
+            .step(IntentState {
+                move_x,
+                ..Default::default()
+            })
+            .to_vec();
+        if events.iter().any(|e| matches!(e, Event::Hurt { .. })) {
+            return;
+        }
     }
+    panic!("deveria ter caido no abismo");
 }
 
 #[test]
 fn cair_no_abismo_custa_coracao_e_volta_ao_spawn() {
     let mut world = World::new(pit_level());
     assert_eq!(world.hearts(), 3);
-    run(
-        &mut world,
-        IntentState {
-            move_x: -1.0,
-            ..Default::default()
-        },
-        120 * 4,
-    );
+    run_until_hurt(&mut world, -1.0);
     assert_eq!(world.hearts(), 2);
     assert!(world.player().pos.y < 400.0);
 }
@@ -40,16 +43,8 @@ fn cair_no_abismo_custa_coracao_e_volta_ao_spawn() {
 #[test]
 fn checkpoint_grava_retorno_e_continue_restaura_coracoes() {
     let mut world = World::new(pit_level());
-    // Passa pelo checkpoint e cai no abismo da direita tres vezes.
     for _ in 0..3 {
-        run(
-            &mut world,
-            IntentState {
-                move_x: 1.0,
-                ..Default::default()
-            },
-            120 * 4,
-        );
+        run_until_hurt(&mut world, 1.0);
     }
     assert_eq!(world.hearts(), 3, "Continue restaura os coracoes");
     assert!(

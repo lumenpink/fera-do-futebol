@@ -276,3 +276,8 @@ excesso de embalo decai em ~0,6 s.
   grava o ponto de retorno. Cair no abismo custa 1 coração e volta ao
   checkpoint (ou spawn); zerar os corações é Continue: volta ao
   checkpoint com 3 corações e bola nos pés.
+* Greybox do M2: cones no plano e no platô, zagueiro de papelão
+  patrulhando antes da parede, `KickSwitch` depois do túnel abrindo
+  portão antes da parede final. Cone derrubado correndo freia; de
+  carrinho ou com a bola, não. Zagueiro encostado tira coração;
+  bola chutada desmonta ele.
