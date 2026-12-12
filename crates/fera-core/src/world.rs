@@ -16,14 +16,14 @@ pub const V_MAX: f32 = 650.0;
 pub const RUN_ACCEL: f32 = 1750.0;
 pub const BRAKE_ACCEL: f32 = 3200.0;
 pub const GROUND_FRICTION: f32 = 520.0;
-pub const AIR_ACCEL: f32 = 1150.0;
+pub const AIR_ACCEL: f32 = 1400.0;
 pub const MAX_FALL: f32 = 1150.0;
 pub const SNAP_DISTANCE: f32 = 20.0;
 /// Normal com `y` abaixo disto é chão (ângulo ≤ 60° da horizontal).
 pub const GROUND_NORMAL_Y: f32 = -0.5;
 pub const JUMP_IMPULSE: f32 = 680.0;
 pub const DOUBLE_JUMP_IMPULSE: f32 = 600.0;
-pub const WALL_JUMP_X: f32 = 300.0;
+pub const WALL_JUMP_X: f32 = 265.0;
 pub const WALL_JUMP_Y: f32 = 700.0;
 pub const WALL_SLIDE_MAX_FALL: f32 = 140.0;
 /// Escalada de parede segurando o pulo (Fancy Pants Adventures):
@@ -34,7 +34,7 @@ pub const SLIDE_FRICTION: f32 = 110.0;
 pub const COYOTE_TICKS: u32 = 12;
 pub const COYOTE_TICKS_TOUCH: u32 = 17;
 pub const JUMP_BUFFER_TICKS: u32 = 14;
-pub const WALL_LOCKOUT_TICKS: u32 = 18;
+pub const WALL_LOCKOUT_TICKS: u32 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Event {
