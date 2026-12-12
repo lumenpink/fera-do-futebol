@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **feat:** fundo pautado sincronizado com o mundo (closes #24)
 - **chore:** script de publicação para o watcher (closes #25)
 - **feat:** formato de fases em texto com parser (closes #26)
+- **feat:** Ato 1 com troféus e chegada (closes #27)
 - **fix:** cambalhota para frente, giro finito e respawn (closes #12)
 - **fix:** ciclo do wall-jump ganha altura com timing humano (closes #11)
 - **fix:** wall-jump com toque não perde altura (closes #10)
