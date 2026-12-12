@@ -264,8 +264,52 @@ impl Shell {
     }
 }
 
+fn editor_frame(shell: &mut Shell) {
+    if shell.editing {
+        let (width, height) = (screen_width(), screen_height());
+        let scale = (width / 1280.0).min(height / 720.0);
+        let (mx, my) = mouse_position();
+        let cursor = screen_to_world(mx, my, width, height, scale, shell.camera);
+        if is_mouse_button_pressed(MouseButton::Left) {
+            shell.edit_points.push(cursor);
+        }
+        if is_key_pressed(KeyCode::Enter) && shell.edit_points.len() >= 2 {
+            let segments = chain_segments(&shell.edit_points);
+            shell.world.level_mut().segments.extend(segments);
+            shell.edit_points.clear();
+        }
+        if is_key_pressed(KeyCode::T) {
+            shell.world.level_mut().trophies.push(cursor);
+        }
+        if is_key_pressed(KeyCode::C) {
+            shell.world.level_mut().cones.push(cursor);
+        }
+        if is_key_pressed(KeyCode::Backspace) {
+            shell.world.level_mut().segments.pop();
+        }
+        if is_key_pressed(KeyCode::X) {
+            let text = shell.world.level().to_text();
+            println!("{text}");
+            shell.exported = Some(text);
+        }
+        // Camera livre no editor com as setas.
+        let pan = 700.0 * get_frame_time();
+        if is_key_down(KeyCode::Left) {
+            shell.camera.x -= pan;
+        }
+        if is_key_down(KeyCode::Right) {
+            shell.camera.x += pan;
+        }
+        if is_key_down(KeyCode::Up) {
+            shell.camera.y -= pan;
+        }
+        if is_key_down(KeyCode::Down) {
+            shell.camera.y += pan;
+        }
+    }
+}
+
 #[macroquad::main(window_conf)]
-#[allow(clippy::too_many_lines)]
 async fn main() {
     let mut shell = Shell::new();
     let mut gamepads = gamepads::Gamepads::new();
@@ -282,46 +326,7 @@ async fn main() {
             shell.exported = None;
         }
         if shell.editing {
-            let (width, height) = (screen_width(), screen_height());
-            let scale = (width / 1280.0).min(height / 720.0);
-            let (mx, my) = mouse_position();
-            let cursor = screen_to_world(mx, my, width, height, scale, shell.camera);
-            if is_mouse_button_pressed(MouseButton::Left) {
-                shell.edit_points.push(cursor);
-            }
-            if is_key_pressed(KeyCode::Enter) && shell.edit_points.len() >= 2 {
-                let segments = chain_segments(&shell.edit_points);
-                shell.world.level_mut().segments.extend(segments);
-                shell.edit_points.clear();
-            }
-            if is_key_pressed(KeyCode::T) {
-                shell.world.level_mut().trophies.push(cursor);
-            }
-            if is_key_pressed(KeyCode::C) {
-                shell.world.level_mut().cones.push(cursor);
-            }
-            if is_key_pressed(KeyCode::Backspace) {
-                shell.world.level_mut().segments.pop();
-            }
-            if is_key_pressed(KeyCode::X) {
-                let text = shell.world.level().to_text();
-                println!("{text}");
-                shell.exported = Some(text);
-            }
-            // Camera livre no editor com as setas.
-            let pan = 700.0 * get_frame_time();
-            if is_key_down(KeyCode::Left) {
-                shell.camera.x -= pan;
-            }
-            if is_key_down(KeyCode::Right) {
-                shell.camera.x += pan;
-            }
-            if is_key_down(KeyCode::Up) {
-                shell.camera.y -= pan;
-            }
-            if is_key_down(KeyCode::Down) {
-                shell.camera.y += pan;
-            }
+            editor_frame(&mut shell);
             let render_pos = shell.world.player().pos;
             draw(&shell, render_pos);
             next_frame().await;
@@ -527,6 +532,8 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         shell.world.level().trophies.len()
     );
     draw_text(&trophies_label, width - 240.0, 40.0, 30.0, INK);
+    let build_label = format!("build {}", option_env!("FERA_BUILD").unwrap_or("dev"));
+    draw_text(&build_label, width / 2.0 - 40.0, 28.0, 20.0, PAUTA);
     if shell.world.finished() {
         draw_text(
             "GOOOL! Ato 1 completo - R joga de novo",

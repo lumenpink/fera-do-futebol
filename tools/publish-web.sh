@@ -11,23 +11,25 @@ if [[ -n "$(git status --porcelain)" ]]; then
     exit 1
 fi
 main_ref="$(git rev-parse --short HEAD)"
+git fetch -q origin web || true
+build_number=$(( $(git rev-list --count origin/web 2>/dev/null || echo 0) + 1 ))
+export FERA_BUILD="$build_number"
 ./tools/build-web.sh >/dev/null
 # Guarda os 4 arquivos do contrato fora da arvore.
 staging="$(mktemp -d)"
 trap 'rm -rf "$staging"' EXIT
 cp dist/index.html dist/mq_js_bundle.js dist/macroquad-gamepads-0.1.js dist/fera-app.wasm "$staging/"
-git fetch -q origin web || true
 git checkout -q -B web origin/web 2>/dev/null || git checkout -q -B web
 mkdir -p dist
 rm -f dist/*
 cp "$staging"/* dist/
 git add -f dist/
 if git diff --cached --quiet; then
-    echo "build identico ao publicado; nada a fazer"
+    echo "build identico ao publicado (numero atual: $((build_number - 1))); nada a fazer"
 else
-    git commit -q -m "chore(web): build de $main_ref para fera.2lp.in"
+    git commit -q -m "chore(web): build $build_number de $main_ref para fera.2lp.in"
     git push -q origin web
-    echo "publicado: branch web atualizada a partir de $main_ref; watcher aplica em ate 60s"
+    echo "publicado: build $build_number a partir de $main_ref; watcher aplica em ate 60s"
 fi
 git checkout -q main
 ./tools/build-web.sh >/dev/null
