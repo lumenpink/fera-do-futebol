@@ -295,21 +295,25 @@ fn wall_jump_com_toque_sobe_a_parede_do_greybox() {
 #[test]
 fn segurar_pulo_na_parede_escala_chutando() {
     // Fancy Pants Adventures: segurar o pulo encostado na parede escala
-    // chutando, subindo antes de a gravidade vencer.
-    let mut world = World::new(wall_level());
-    let mut min_y = f32::MAX;
-    for tick in 0..120 * 3 {
-        let intent = IntentState {
+    // chutando, subindo antes de a gravidade vencer. Sem nenhum toque
+    // extra de wall-jump, so segurar, ele alcanca o plato da parede.
+    let mut world = World::new(Level::greybox());
+    let mut reached_top = false;
+    let mut holding = false;
+    for _ in 0..120 * 20 {
+        let player = world.player();
+        let ground_press = player.grounded && player.pos.x > 3650.0 && player.pos.x < 3900.0;
+        if ground_press {
+            holding = true;
+        }
+        world.step(IntentState {
             move_x: 1.0,
-            jump_pressed: tick == 90,
-            jump_held: tick >= 90,
+            jump_pressed: ground_press,
+            jump_held: holding,
             ..Default::default()
-        };
-        world.step(intent);
-        min_y = min_y.min(world.player().pos.y);
+        });
+        let player = world.player();
+        reached_top |= player.pos.x > 3950.0 && player.pos.y < 420.0;
     }
-    assert!(
-        min_y < 300.0 - 220.0,
-        "escalada segurando devia subir bem, min_y={min_y}"
-    );
+    assert!(reached_top, "segurar o pulo devia escalar ate o plato");
 }

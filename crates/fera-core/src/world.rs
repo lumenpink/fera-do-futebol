@@ -25,7 +25,11 @@ pub const JUMP_IMPULSE: f32 = 680.0;
 pub const DOUBLE_JUMP_IMPULSE: f32 = 600.0;
 pub const WALL_JUMP_X: f32 = 300.0;
 pub const WALL_JUMP_Y: f32 = 700.0;
-pub const WALL_SLIDE_MAX_FALL: f32 = 180.0;
+pub const WALL_SLIDE_MAX_FALL: f32 = 140.0;
+/// Escalada de parede segurando o pulo (Fancy Pants Adventures):
+/// folego em ticks e velocidade inicial de subida, que decai.
+pub const WALL_CLIMB_TICKS: u32 = 96;
+pub const WALL_CLIMB_SPEED: f32 = 340.0;
 pub const SLIDE_FRICTION: f32 = 110.0;
 pub const COYOTE_TICKS: u32 = 12;
 pub const COYOTE_TICKS_TOUCH: u32 = 17;
@@ -66,6 +70,7 @@ pub struct World {
     double_jump_available: bool,
     wall_normal: Option<Vec2>,
     wall_lockout_ticks: u32,
+    wall_climb_ticks: u32,
     jump_buffer_ticks: u32,
     jump_cut_applied: bool,
     hearts: u8,
@@ -122,6 +127,7 @@ impl World {
             double_jump_available: true,
             wall_normal: None,
             wall_lockout_ticks: 0,
+            wall_climb_ticks: WALL_CLIMB_TICKS,
             jump_buffer_ticks: 0,
             jump_cut_applied: false,
             hearts: 3,
@@ -224,6 +230,9 @@ impl World {
                 self.checkpoint_pos = checkpoint;
                 self.events.push(Event::CheckpointReached);
             }
+        }
+        if self.player.grounded {
+            self.wall_climb_ticks = WALL_CLIMB_TICKS;
         }
         self.update_slide(intent);
         if intent.jump_pressed {
@@ -544,8 +553,18 @@ impl World {
 
     fn air_move(&mut self, intent: IntentState) {
         self.player.vel.y = (self.player.vel.y + GRAVITY * TICK_DT).min(MAX_FALL);
-        if self.wall_normal.is_some() && self.player.vel.y > WALL_SLIDE_MAX_FALL {
-            self.player.vel.y = WALL_SLIDE_MAX_FALL;
+        if let Some(wall) = self.wall_normal {
+            let toward_wall = intent.move_x * -wall.x > 0.1;
+            if intent.jump_held && toward_wall && self.wall_climb_ticks > 0 {
+                // Escala chutando a parede: sobe forte no comeco e o
+                // folego acaba, ai a gravidade vence devagar.
+                #[allow(clippy::cast_precision_loss)]
+                let vigor = self.wall_climb_ticks as f32 / WALL_CLIMB_TICKS as f32;
+                self.player.vel.y = -WALL_CLIMB_SPEED * vigor;
+                self.wall_climb_ticks -= 1;
+            } else if self.player.vel.y > WALL_SLIDE_MAX_FALL {
+                self.player.vel.y = WALL_SLIDE_MAX_FALL;
+            }
         }
         let dir = if self.wall_lockout_ticks > 0 {
             0.0
