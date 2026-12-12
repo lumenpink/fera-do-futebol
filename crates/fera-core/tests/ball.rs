@@ -116,6 +116,8 @@ fn spawner_repoe_bola_perdida_no_abismo() {
         defender: None,
         kick_switch: None,
         gate: None,
+        trophies: Vec::new(),
+        goal: None,
     };
     let mut world = World::new(level);
     run(&mut world, IntentState::default(), 10);

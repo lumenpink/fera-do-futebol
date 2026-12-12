@@ -20,6 +20,8 @@ fn level() -> Level {
         defender: Some((Vec2::new(900.0, 300.0), 120.0)),
         kick_switch: Some(Vec2::new(1400.0, 280.0)),
         gate: Some(seg(1700.0, 300.0, 1700.0, 100.0)),
+        trophies: Vec::new(),
+        goal: None,
     }
 }
 

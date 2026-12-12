@@ -16,6 +16,8 @@ fn pit_level() -> Level {
         defender: None,
         kick_switch: None,
         gate: None,
+        trophies: Vec::new(),
+        goal: None,
     }
 }
 

@@ -66,6 +66,8 @@ pub struct Level {
     pub defender: Option<(Vec2, f32)>,
     pub kick_switch: Option<Vec2>,
     pub gate: Option<Segment>,
+    pub trophies: Vec<Vec2>,
+    pub goal: Option<Vec2>,
 }
 
 impl Level {
@@ -86,6 +88,8 @@ impl Level {
             defender: Some((Vec2::new(3550.0, 760.0), 160.0)),
             kick_switch: Some(Vec2::new(5820.0, 618.0)),
             gate: Some(g(6000.0, 640.0, 6000.0, 440.0)),
+            trophies: Vec::new(),
+            goal: None,
             segments: vec![
                 // Plano inicial e descida longa.
                 g(-200.0, 560.0, 700.0, 560.0),
@@ -110,5 +114,138 @@ impl Level {
                 g(6200.0, 640.0, 6200.0, 200.0),
             ],
         }
+    }
+    /// Parseia o formato de texto das fases (`SPEC-002`).
+    ///
+    /// # Errors
+    /// Linha desconhecida, número inválido, spawn ou segmentos ausentes.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let mut level = Self {
+            segments: Vec::new(),
+            spawn: Vec2::ZERO,
+            ball_spawner: None,
+            checkpoint: None,
+            cones: Vec::new(),
+            defender: None,
+            kick_switch: None,
+            gate: None,
+            trophies: Vec::new(),
+            goal: None,
+        };
+        let mut has_spawn = false;
+        for (index, raw) in text.lines().enumerate() {
+            let line = raw.split('#').next().unwrap_or("").trim();
+            if line.is_empty() {
+                continue;
+            }
+            let parts: Vec<&str> = line.split_whitespace().collect();
+            let num = |i: usize| -> Result<f32, String> {
+                parts
+                    .get(i)
+                    .and_then(|s| s.parse::<f32>().ok())
+                    .ok_or_else(|| format!("linha {}: numero invalido", index + 1))
+            };
+            let point = |i: usize| -> Result<Vec2, String> { Ok(Vec2::new(num(i)?, num(i + 1)?)) };
+            match parts[0] {
+                "spawn" => {
+                    level.spawn = point(1)?;
+                    has_spawn = true;
+                }
+                "segment" => {
+                    let surface = match parts.get(5).copied() {
+                        Some("ground") | None => Surface::Ground,
+                        Some("oneway") => Surface::OneWay,
+                        Some("net") => Surface::NetBounce,
+                        Some(other) => {
+                            return Err(format!(
+                                "linha {}: superficie desconhecida {other}",
+                                index + 1
+                            ))
+                        }
+                    };
+                    level.segments.push(Segment {
+                        a: point(1)?,
+                        b: point(3)?,
+                        surface,
+                    });
+                }
+                "checkpoint" => level.checkpoint = Some(point(1)?),
+                "spawner" => level.ball_spawner = Some(point(1)?),
+                "cone" => level.cones.push(point(1)?),
+                "defender" => level.defender = Some((point(1)?, num(3)?)),
+                "switch" => level.kick_switch = Some(point(1)?),
+                "gate" => {
+                    level.gate = Some(Segment {
+                        a: point(1)?,
+                        b: point(3)?,
+                        surface: Surface::Ground,
+                    });
+                }
+                "trophy" => level.trophies.push(point(1)?),
+                "goal" => level.goal = Some(point(1)?),
+                other => {
+                    return Err(format!(
+                        "linha {}: entidade desconhecida {other}",
+                        index + 1
+                    ))
+                }
+            }
+        }
+        if !has_spawn {
+            return Err("fase sem spawn".to_string());
+        }
+        if level.segments.is_empty() {
+            return Err("fase sem segmentos".to_string());
+        }
+        Ok(level)
+    }
+
+    /// Exporta a fase no formato de texto (editor, `SPEC-002`).
+    #[must_use]
+    pub fn to_text(&self) -> String {
+        use std::fmt::Write as _;
+        let mut out = String::new();
+        let _ = writeln!(out, "spawn {} {}", self.spawn.x, self.spawn.y);
+        for seg in &self.segments {
+            let surface = match seg.surface {
+                Surface::Ground => "ground",
+                Surface::OneWay => "oneway",
+                Surface::NetBounce => "net",
+            };
+            let _ = writeln!(
+                out,
+                "segment {} {} {} {} {surface}",
+                seg.a.x, seg.a.y, seg.b.x, seg.b.y
+            );
+        }
+        if let Some(p) = self.checkpoint {
+            let _ = writeln!(out, "checkpoint {} {}", p.x, p.y);
+        }
+        if let Some(p) = self.ball_spawner {
+            let _ = writeln!(out, "spawner {} {}", p.x, p.y);
+        }
+        for p in &self.cones {
+            let _ = writeln!(out, "cone {} {}", p.x, p.y);
+        }
+        if let Some((p, patrol)) = self.defender {
+            let _ = writeln!(out, "defender {} {} {patrol}", p.x, p.y);
+        }
+        if let Some(p) = self.kick_switch {
+            let _ = writeln!(out, "switch {} {}", p.x, p.y);
+        }
+        if let Some(gate) = self.gate {
+            let _ = writeln!(
+                out,
+                "gate {} {} {} {}",
+                gate.a.x, gate.a.y, gate.b.x, gate.b.y
+            );
+        }
+        for p in &self.trophies {
+            let _ = writeln!(out, "trophy {} {}", p.x, p.y);
+        }
+        if let Some(p) = self.goal {
+            let _ = writeln!(out, "goal {} {}", p.x, p.y);
+        }
+        out
     }
 }

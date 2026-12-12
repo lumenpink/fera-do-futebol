@@ -20,6 +20,8 @@ fn flat() -> World {
         defender: None,
         kick_switch: None,
         gate: None,
+        trophies: Vec::new(),
+        goal: None,
     })
 }
 
@@ -109,6 +111,8 @@ fn coyote_time_permite_saltar_logo_apos_a_borda() {
         defender: None,
         kick_switch: None,
         gate: None,
+        trophies: Vec::new(),
+        goal: None,
     });
     settle(&mut world);
     let right = IntentState {
@@ -175,6 +179,8 @@ fn carrinho_passa_sob_teto_baixo_e_levanta_depois() {
         defender: None,
         kick_switch: None,
         gate: None,
+        trophies: Vec::new(),
+        goal: None,
     });
     settle(&mut world);
     let slide_right = IntentState {
@@ -218,6 +224,8 @@ fn wall_jump_empurra_para_longe_da_parede() {
         defender: None,
         kick_switch: None,
         gate: None,
+        trophies: Vec::new(),
+        goal: None,
     });
     settle(&mut world);
     let right = IntentState {

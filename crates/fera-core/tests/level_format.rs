@@ -44,5 +44,8 @@ fn erro_aponta_a_linha() {
     let err = Level::parse("spawn 0 0\nsegment 0 0 10 10 ground\nvoando 1 2\n")
         .expect_err("linha desconhecida");
     assert!(err.contains('3'), "erro com linha: {err}");
-    assert!(Level::parse("segment 0 0 10 10 ground\n").is_err(), "sem spawn");
+    assert!(
+        Level::parse("segment 0 0 10 10 ground\n").is_err(),
+        "sem spawn"
+    );
 }
