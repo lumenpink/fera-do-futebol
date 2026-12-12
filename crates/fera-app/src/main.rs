@@ -390,7 +390,7 @@ fn draw(shell: &Shell, render_pos: Vec2) {
     let speed_label = format!("{:.0} px/s", player.vel.length());
     draw_text(&speed_label, 24.0, 40.0, 34.0, INK);
     for i in 0..3 {
-        let x = 36.0 + i as f32 * 40.0;
+        let x = 36.0 + f32::from(i) * 40.0;
         let color = if i < shell.world.hearts() {
             SHIRT
         } else {
@@ -417,6 +417,7 @@ fn draw(shell: &Shell, render_pos: Vec2) {
     );
 }
 
+#[allow(clippy::too_many_lines)]
 fn draw_entities(shell: &Shell, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f32) {
     let world = &shell.world;
     let level = world.level();
