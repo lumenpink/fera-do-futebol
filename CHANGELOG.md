@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **feat:** número sequencial do build no topo (closes #31)
 - **fix:** número do build conta só publicações (closes #32)
 - **fix:** troféus aéreos mais altos (closes #33)
+- **fix:** escalada de parede estilo Fancy Pants (closes #34)
 - **fix:** cambalhota para frente, giro finito e respawn (closes #12)
 - **fix:** ciclo do wall-jump ganha altura com timing humano (closes #11)
 - **fix:** wall-jump com toque não perde altura (closes #10)
