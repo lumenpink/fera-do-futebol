@@ -281,3 +281,8 @@ excesso de embalo decai em ~0,6 s.
   portão antes da parede final. Cone derrubado correndo freia; de
   carrinho ou com a bola, não. Zagueiro encostado tira coração;
   bola chutada desmonta ele.
+* Correção de playtest (#20): a bola é sempre física. Conduzir é
+  empurrar: no chão e perto, um empurrão suave mantém a bola à frente
+  dos pés; virar de direção deixa a bola rolando com a inércia dela
+  até parar, e pular deixa a bola no chão. Chute e passe exigem a
+  bola perto dos pés; voleio, perto no ar.
