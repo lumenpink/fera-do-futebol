@@ -21,6 +21,7 @@ struct Keys {
     jump_held: bool,
     slide: bool,
     kick_pressed: bool,
+    kick_held: bool,
 }
 
 /// Borda de subida derivada do estado segurado: imune ao auto-repeat
@@ -36,6 +37,7 @@ fn intent_from_keys(keys: Keys) -> IntentState {
         jump_held: keys.jump_held,
         slide_held: keys.slide,
         kick_pressed: keys.kick_pressed,
+        kick_held: keys.kick_held,
         aim_y: 0.0,
         active_device: fera_core::ActiveDevice::Keyboard,
     }
@@ -83,6 +85,7 @@ fn merge_intents(a: IntentState, b: IntentState) -> IntentState {
         jump_held: a.jump_held || b.jump_held,
         slide_held: a.slide_held || b.slide_held,
         kick_pressed: a.kick_pressed || b.kick_pressed,
+        kick_held: a.kick_held || b.kick_held,
         aim_y: if b.aim_y.abs() > a.aim_y.abs() {
             b.aim_y
         } else {
@@ -156,6 +159,7 @@ impl TouchOverlay {
         intent.jump_pressed = jump_pressed;
         intent.jump_held = self.jump_held;
         intent.kick_pressed = kick_pressed;
+        intent.kick_held = self.kick_held;
         intent.active_device = fera_core::ActiveDevice::Touch;
         intent
     }
@@ -196,6 +200,7 @@ fn gamepad_intent(gamepads: &mut gamepads::Gamepads) -> IntentState {
         for button in pad.all_currently_pressed() {
             match button {
                 gamepads::Button::ActionDown => intent.jump_held = true,
+                gamepads::Button::ActionLeft => intent.kick_held = true,
                 gamepads::Button::ActionRight | gamepads::Button::FrontRightLower => {
                     intent.slide_held = true;
                 }
@@ -208,7 +213,10 @@ fn gamepad_intent(gamepads: &mut gamepads::Gamepads) -> IntentState {
         for button in pad.all_just_pressed() {
             match button {
                 gamepads::Button::ActionDown => intent.jump_pressed = true,
-                gamepads::Button::ActionLeft => intent.kick_pressed = true,
+                gamepads::Button::ActionLeft => {
+                    intent.kick_pressed = true;
+                    intent.kick_held = true;
+                }
                 _ => {}
             }
         }
@@ -342,6 +350,7 @@ async fn main() {
             jump_held,
             slide: is_key_down(KeyCode::S) || is_key_down(KeyCode::Down),
             kick_pressed: press_edge(prev_kick_held, kick_held),
+            kick_held,
         };
         prev_jump_held = jump_held;
         prev_kick_held = kick_held;
@@ -532,6 +541,11 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         shell.world.level().trophies.len()
     );
     draw_text(&trophies_label, width - 240.0, 40.0, 30.0, INK);
+    let charge = shell.world.kick_charge();
+    if charge > 0.0 {
+        draw_rectangle(width / 2.0 - 90.0, 44.0, 180.0, 12.0, PAUTA);
+        draw_rectangle(width / 2.0 - 90.0, 44.0, 180.0 * charge, 12.0, SHIRT);
+    }
     let build_label = format!("build {}", option_env!("FERA_BUILD").unwrap_or("dev"));
     draw_text(&build_label, width / 2.0 - 40.0, 28.0, 20.0, PAUTA);
     if shell.world.finished() {
@@ -805,6 +819,7 @@ mod tests {
             jump_held: true,
             slide: false,
             kick_pressed: false,
+            kick_held: false,
         });
         assert_eq!(intent.move_x, 1.0);
         assert!(intent.jump_pressed && intent.jump_held);

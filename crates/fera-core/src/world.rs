@@ -81,6 +81,8 @@ pub struct World {
     defender: Defender,
     gate_open: bool,
     touch_cooldown_ticks: u32,
+    kick_charge_ticks: u32,
+    kick_charging: bool,
     trophies_taken: Vec<bool>,
     finished: bool,
 }
@@ -138,6 +140,8 @@ impl World {
             defender,
             gate_open,
             touch_cooldown_ticks: 0,
+            kick_charge_ticks: 0,
+            kick_charging: false,
             trophies_taken,
             finished: false,
         }
@@ -181,6 +185,18 @@ impl World {
     #[must_use]
     pub fn finished(&self) -> bool {
         self.finished
+    }
+
+    /// Carga do chute carregado, de 0 a 1, para o HUD.
+    #[must_use]
+    pub fn kick_charge(&self) -> f32 {
+        if self.kick_charging {
+            #[allow(clippy::cast_precision_loss)]
+            let charge = self.kick_charge_ticks as f32 / 72.0;
+            charge.min(1.0)
+        } else {
+            0.0
+        }
     }
 
     #[must_use]
@@ -400,13 +416,30 @@ impl World {
             self.ball.vel = Vec2::new(player.facing * 90.0, -720.0);
             self.ball.state = BallState::Free;
         }
-        // Chute e passe exigem a bola perto dos pes (voleio: perto no ar).
-        if near && intent.kick_pressed {
-            let volley = if player.grounded { 0.0 } else { -260.0 };
-            self.ball.vel = Vec2::new(player.facing * KICK_SPEED, intent.aim_y * 460.0 + volley);
-            self.ball.state = BallState::Kicked;
-            self.ball.kick_ticks_left = KICK_TICKS;
-            self.events.push(Event::Kicked);
+        // Chute carregado: apertar J perto da bola comeca a carregar,
+        // soltar dispara. Toque rapido e o chute normal; segurar ate
+        // 0,6s leva a forca de 920 a 1520 px/s.
+        if near && intent.kick_pressed && intent.kick_held {
+            self.kick_charging = true;
+            self.kick_charge_ticks = 0;
+        }
+        if self.kick_charging && intent.kick_held {
+            self.kick_charge_ticks = (self.kick_charge_ticks + 1).min(72);
+        }
+        let release = self.kick_charging && !intent.kick_held;
+        let instant = near && intent.kick_pressed && !intent.kick_held;
+        if release || instant {
+            let charge = if release { self.kick_charge() } else { 0.0 };
+            self.kick_charging = false;
+            self.kick_charge_ticks = 0;
+            if near {
+                let volley = if player.grounded { 0.0 } else { -260.0 };
+                let speed = KICK_SPEED + charge * 600.0;
+                self.ball.vel = Vec2::new(player.facing * speed, intent.aim_y * 460.0 + volley);
+                self.ball.state = BallState::Kicked;
+                self.ball.kick_ticks_left = KICK_TICKS;
+                self.events.push(Event::Kicked);
+            }
         } else if near && self.events.contains(&Event::SlideStarted) {
             self.ball.vel = Vec2::new(player.facing * PASS_SPEED, 0.0);
             self.ball.state = BallState::Kicked;
