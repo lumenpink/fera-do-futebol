@@ -49,3 +49,36 @@ fn erro_aponta_a_linha() {
         "sem spawn"
     );
 }
+
+#[test]
+fn ato1_carrega_e_valida() {
+    let text = include_str!("../../../assets/levels/ato1.txt");
+    let level = Level::parse(text).expect("ato1 valido");
+    assert_eq!(level.trophies.len(), 12);
+    assert!(level.goal.is_some());
+    assert!(level.checkpoint.is_some());
+}
+
+#[test]
+fn trofeu_coleta_e_chegada_dispara() {
+    let level = Level::parse(
+        "spawn 100 300\nsegment -200 300 2000 300 ground\ntrophy 300 270\ngoal 600 300\n",
+    )
+    .expect("fase valida");
+    let mut world = fera_core::World::new(level);
+    let mut finished = false;
+    for _ in 0..120 * 4 {
+        let events = world
+            .step(fera_core::IntentState {
+                move_x: 1.0,
+                ..Default::default()
+            })
+            .to_vec();
+        finished |= events
+            .iter()
+            .any(|e| matches!(e, fera_core::Event::Finished));
+    }
+    assert_eq!(world.trophies_collected(), 1);
+    assert!(finished, "cruzar a chegada dispara Finished");
+    assert!(world.finished());
+}

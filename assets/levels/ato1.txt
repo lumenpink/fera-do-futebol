@@ -1,0 +1,37 @@
+# Ato 1 - Campinho do Recreio
+spawn 120 560
+segment -200 560 700 560 ground
+segment 700 560 1400 900 ground
+segment 1400 900 1900 900 ground
+segment 1900 900 2300 800 ground
+segment 2300 800 2550 620 ground
+segment 2550 620 2700 460 ground
+segment 2700 460 3000 460 ground
+segment 3000 460 3300 760 ground
+segment 3300 760 3900 760 ground
+segment 3900 760 3900 380 ground
+segment 3900 380 4400 380 ground
+segment 4400 380 4800 640 ground
+segment 4800 640 6200 640 ground
+segment 5100 600 5700 600 ground
+segment 6200 640 6200 200 ground
+checkpoint 2850 460
+spawner 2850 460
+cone 500 560
+cone 2920 460
+defender 3550 760 160
+switch 5820 618
+gate 6000 640 6000 440
+trophy 350 500
+trophy 1000 680
+trophy 1250 800
+trophy 1650 830
+trophy 2150 720
+trophy 2450 540
+trophy 2850 390
+trophy 3150 620
+trophy 3650 690
+trophy 4150 310
+trophy 4650 470
+trophy 5400 560
+goal 6120 640
