@@ -237,7 +237,10 @@ struct Shell {
 
 impl Shell {
     fn new() -> Self {
-        let world = World::new(Level::greybox());
+        let world = World::new(
+            Level::parse(include_str!("../../../assets/levels/ato1.txt"))
+                .unwrap_or_else(|_| Level::greybox()),
+        );
         let spawn = world.player().pos;
         Self {
             world,
@@ -417,6 +420,21 @@ fn draw(shell: &Shell, render_pos: Vec2) {
     if shell.world.has_ball() {
         draw_text("com a bola - J chuta", 24.0, 140.0, 26.0, INK);
     }
+    let trophies_label = format!(
+        "trofeus {} / {}",
+        shell.world.trophies_collected(),
+        shell.world.level().trophies.len()
+    );
+    draw_text(&trophies_label, width - 240.0, 40.0, 30.0, INK);
+    if shell.world.finished() {
+        draw_text(
+            "GOOOL! Ato 1 completo - R joga de novo",
+            width / 2.0 - 320.0,
+            120.0,
+            44.0,
+            SHIRT,
+        );
+    }
     draw_text(
         "setas/AD move - espaco salta (2x = cambalhota) - S carrinho - J chuta - R reinicia",
         24.0,
@@ -518,6 +536,45 @@ fn draw_entities(shell: &Shell, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f
                 draw_line(ax - 14.0 * scale, y, ax + 14.0 * scale, y, 4.0 * scale, INK);
             }
             draw_line(ax, ay, bx, by, 5.0 * scale, INK);
+        }
+    }
+    // Trofeus e chegada.
+    for (index, trophy) in level.trophies.iter().enumerate() {
+        if world.trophies_taken().get(index).copied().unwrap_or(false) {
+            continue;
+        }
+        let (x, y) = to_screen(*trophy);
+        let gold = Color::new(0.949, 0.718, 0.027, 1.0);
+        draw_circle(x, y, 14.0 * scale, gold);
+        draw_circle_lines(x, y, 14.0 * scale, 2.5 * scale, INK);
+        draw_text("1", x - 5.0 * scale, y + 6.0 * scale, 22.0 * scale, INK);
+    }
+    if let Some(goal) = level.goal {
+        let (x, y) = to_screen(goal);
+        draw_line(x, y, x, y - 150.0 * scale, 4.0 * scale, INK);
+        draw_line(
+            x + 90.0 * scale,
+            y,
+            x + 90.0 * scale,
+            y - 150.0 * scale,
+            4.0 * scale,
+            INK,
+        );
+        draw_line(
+            x,
+            y - 150.0 * scale,
+            x + 90.0 * scale,
+            y - 150.0 * scale,
+            4.0 * scale,
+            INK,
+        );
+        for i in 1..5 {
+            let gx = x + i as f32 * 18.0 * scale;
+            draw_line(gx, y, gx, y - 150.0 * scale, 1.0, PAUTA);
+        }
+        for i in 1..6 {
+            let gy = y - i as f32 * 25.0 * scale;
+            draw_line(x, gy, x + 90.0 * scale, gy, 1.0, PAUTA);
         }
     }
     // Bola.

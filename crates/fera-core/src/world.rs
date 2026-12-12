@@ -49,6 +49,8 @@ pub enum Event {
     Continued,
     ConeKnocked,
     BallTouched,
+    TrophyCollected { count: u32 },
+    Finished,
     DefenderDown,
     GateOpened,
 }
@@ -74,6 +76,8 @@ pub struct World {
     defender: Defender,
     gate_open: bool,
     touch_cooldown_ticks: u32,
+    trophies_taken: Vec<bool>,
+    finished: bool,
 }
 
 impl World {
@@ -107,6 +111,7 @@ impl World {
             },
         );
         let gate_open = level.gate.is_none();
+        let trophies_taken = vec![false; level.trophies.len()];
         Self {
             level,
             player,
@@ -127,6 +132,8 @@ impl World {
             defender,
             gate_open,
             touch_cooldown_ticks: 0,
+            trophies_taken,
+            finished: false,
         }
     }
 
@@ -153,6 +160,21 @@ impl World {
     #[must_use]
     pub fn gate_open(&self) -> bool {
         self.gate_open
+    }
+
+    #[must_use]
+    pub fn trophies_collected(&self) -> u32 {
+        u32::try_from(self.trophies_taken.iter().filter(|taken| **taken).count()).unwrap_or(0)
+    }
+
+    #[must_use]
+    pub fn trophies_taken(&self) -> &[bool] {
+        &self.trophies_taken
+    }
+
+    #[must_use]
+    pub fn finished(&self) -> bool {
+        self.finished
     }
 
     #[must_use]
@@ -306,6 +328,22 @@ impl World {
             } else if (player.pos - self.defender.pos).length() < 44.0 {
                 let away = (player.pos.x - self.defender.pos.x).signum();
                 self.hurt(Vec2::new(away * 320.0, -380.0));
+            }
+        }
+        // Trofeus e linha de chegada.
+        for (index, trophy) in self.level.trophies.iter().enumerate() {
+            if !self.trophies_taken[index] && (player.pos - *trophy).length() < 56.0 {
+                self.trophies_taken[index] = true;
+                let count = self.trophies_collected();
+                self.events.push(Event::TrophyCollected { count });
+            }
+        }
+        if !self.finished {
+            if let Some(goal) = self.level.goal {
+                if (player.pos - goal).length() < 60.0 {
+                    self.finished = true;
+                    self.events.push(Event::Finished);
+                }
             }
         }
         // KickSwitch abre o portao.
