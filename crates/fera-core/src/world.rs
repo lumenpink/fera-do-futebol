@@ -434,7 +434,11 @@ impl World {
         // Chute carregado: apertar J perto da bola comeca a carregar,
         // soltar dispara. Toque rapido e o chute normal; segurar ate
         // 0,6s leva a forca de 920 a 1520 px/s.
-        if near && intent.kick_pressed && intent.kick_held {
+        if near
+            && intent.kick_pressed
+            && intent.kick_held
+            && !self.events.contains(&Event::BallPulled)
+        {
             self.kick_charging = true;
             self.kick_charge_ticks = 0;
         }
@@ -442,7 +446,10 @@ impl World {
             self.kick_charge_ticks = (self.kick_charge_ticks + 1).min(72);
         }
         let release = self.kick_charging && !intent.kick_held;
-        let instant = near && intent.kick_pressed && !intent.kick_held;
+        let instant = near
+            && intent.kick_pressed
+            && !intent.kick_held
+            && !self.events.contains(&Event::BallPulled);
         if release || instant {
             let charge = if release { self.kick_charge() } else { 0.0 };
             self.kick_charging = false;
