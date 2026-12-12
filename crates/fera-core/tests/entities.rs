@@ -24,7 +24,7 @@ fn level() -> Level {
 }
 
 #[test]
-fn cone_derrubado_conduzindo_nao_tira_coracao() {
+fn cone_nao_cai_conduzindo_so_com_chute() {
     let mut world = World::new(level());
     let mut slowed = false;
     for _ in 0..120 * 2 {
@@ -36,7 +36,7 @@ fn cone_derrubado_conduzindo_nao_tira_coracao() {
             slowed = true;
         }
     }
-    assert!(world.cones()[0].knocked);
+    assert!(!world.cones()[0].knocked, "conduzindo nao derruba cone");
     let _ = slowed;
     assert_eq!(world.hearts(), 3, "cone nao tira coracao");
 }
