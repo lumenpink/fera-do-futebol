@@ -15,6 +15,7 @@ fn flat() -> World {
         segments: vec![seg(-200.0, 600.0, 4000.0, 600.0)],
         spawn: Vec2::new(200.0, 600.0),
         ball_spawner: None,
+        checkpoint: None,
     })
 }
 
@@ -99,6 +100,7 @@ fn coyote_time_permite_saltar_logo_apos_a_borda() {
         segments: vec![seg(-200.0, 600.0, 800.0, 600.0)],
         spawn: Vec2::new(200.0, 600.0),
         ball_spawner: None,
+        checkpoint: None,
     });
     settle(&mut world);
     let right = IntentState {
@@ -160,6 +162,7 @@ fn carrinho_passa_sob_teto_baixo_e_levanta_depois() {
         ],
         spawn: Vec2::new(200.0, 600.0),
         ball_spawner: None,
+        checkpoint: None,
     });
     settle(&mut world);
     let slide_right = IntentState {
@@ -198,6 +201,7 @@ fn wall_jump_empurra_para_longe_da_parede() {
         ],
         spawn: Vec2::new(700.0, 600.0),
         ball_spawner: None,
+        checkpoint: None,
     });
     settle(&mut world);
     let right = IntentState {

@@ -46,6 +46,7 @@ pub struct Level {
     pub segments: Vec<Segment>,
     pub spawn: Vec2,
     pub ball_spawner: Option<Vec2>,
+    pub checkpoint: Option<Vec2>,
 }
 
 impl Level {
@@ -61,6 +62,7 @@ impl Level {
         Self {
             spawn: Vec2::new(120.0, 560.0),
             ball_spawner: Some(Vec2::new(2850.0, 460.0)),
+            checkpoint: Some(Vec2::new(2850.0, 460.0)),
             segments: vec![
                 // Plano inicial e descida longa.
                 g(-200.0, 560.0, 700.0, 560.0),

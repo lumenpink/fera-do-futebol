@@ -44,6 +44,9 @@ pub enum Event {
     BallLost,
     BallCollected,
     BallSpawned,
+    Hurt { hearts_left: u8 },
+    CheckpointReached,
+    Continued,
 }
 
 pub struct World {
@@ -58,6 +61,10 @@ pub struct World {
     wall_lockout_ticks: u32,
     jump_buffer_ticks: u32,
     jump_cut_applied: bool,
+    hearts: u8,
+    invulnerable_ticks: u32,
+    checkpoint_pos: Vec2,
+    checkpoint_reached: bool,
 }
 
 impl World {
@@ -65,6 +72,7 @@ impl World {
     pub fn new(level: Level) -> Self {
         let player = Player::new(level.spawn);
         let ball = Ball::at_feet(level.spawn, 1.0);
+        let spawn = level.spawn;
         Self {
             level,
             player,
@@ -77,6 +85,10 @@ impl World {
             wall_lockout_ticks: 0,
             jump_buffer_ticks: 0,
             jump_cut_applied: false,
+            hearts: 3,
+            invulnerable_ticks: 0,
+            checkpoint_pos: spawn,
+            checkpoint_reached: false,
         }
     }
 
@@ -88,6 +100,16 @@ impl World {
     #[must_use]
     pub fn ball(&self) -> &Ball {
         &self.ball
+    }
+
+    #[must_use]
+    pub fn hearts(&self) -> u8 {
+        self.hearts
+    }
+
+    #[must_use]
+    pub fn invulnerable(&self) -> bool {
+        self.invulnerable_ticks > 0
     }
 
     #[must_use]
@@ -116,6 +138,14 @@ impl World {
             self.player.facing = intent.move_x.signum();
         }
 
+        self.invulnerable_ticks = self.invulnerable_ticks.saturating_sub(1);
+        if let Some(checkpoint) = self.level.checkpoint {
+            if !self.checkpoint_reached && (self.player.pos - checkpoint).length() < 60.0 {
+                self.checkpoint_reached = true;
+                self.checkpoint_pos = checkpoint;
+                self.events.push(Event::CheckpointReached);
+            }
+        }
         self.update_slide(intent);
         if intent.jump_pressed {
             self.jump_buffer_ticks = JUMP_BUFFER_TICKS;
@@ -152,10 +182,19 @@ impl World {
             .map(|segment| segment.a.y.max(segment.b.y))
             .fold(f32::MIN, f32::max);
         if self.player.pos.y > floor_y + 300.0 {
-            self.player = Player::new(self.level.spawn);
-            self.ball = Ball::at_feet(self.level.spawn, 1.0);
+            self.hearts = self.hearts.saturating_sub(1);
+            self.events.push(Event::Hurt {
+                hearts_left: self.hearts,
+            });
+            if self.hearts == 0 {
+                self.hearts = 3;
+                self.events.push(Event::Continued);
+            }
+            self.player = Player::new(self.checkpoint_pos);
+            self.ball = Ball::at_feet(self.checkpoint_pos, 1.0);
             self.double_jump_available = true;
             self.wall_normal = None;
+            self.invulnerable_ticks = 180;
             self.events.push(Event::Respawned);
         }
         &self.events

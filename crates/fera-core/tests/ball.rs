@@ -96,6 +96,7 @@ fn spawner_repoe_bola_perdida_no_abismo() {
         }],
         spawn: fera_core::Vec2::new(100.0, 300.0),
         ball_spawner: Some(fera_core::Vec2::new(200.0, 300.0)),
+        checkpoint: None,
     };
     let mut world = World::new(level);
     run(&mut world, IntentState::default(), 10);
