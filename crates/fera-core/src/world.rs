@@ -28,8 +28,8 @@ pub const WALL_JUMP_Y: f32 = 700.0;
 pub const WALL_SLIDE_MAX_FALL: f32 = 140.0;
 /// Escalada de parede segurando o pulo (Fancy Pants Adventures):
 /// folego em ticks e velocidade inicial de subida, que decai.
-pub const WALL_CLIMB_TICKS: u32 = 96;
-pub const WALL_CLIMB_SPEED: f32 = 340.0;
+pub const WALL_CLIMB_TICKS: u32 = 132;
+pub const WALL_CLIMB_SPEED: f32 = 430.0;
 pub const SLIDE_FRICTION: f32 = 110.0;
 pub const COYOTE_TICKS: u32 = 12;
 pub const COYOTE_TICKS_TOUCH: u32 = 17;
@@ -390,6 +390,16 @@ impl World {
             self.ball.vel = Vec2::new(player.vel.x + player.facing * 130.0, -650.0);
             self.ball.state = BallState::Free;
         }
+        // Subir a parede levando a bola: no quique e durante a escalada,
+        // Pedro chuta a bola para cima colada na parede, como quem sobe
+        // driblando com a sola.
+        let climbing = self.wall_normal.is_some() && player.vel.y < -180.0;
+        if (self.ball.pos - feet).length() < 120.0
+            && (climbing || self.events.contains(&Event::WallJumped))
+        {
+            self.ball.vel = Vec2::new(player.facing * 90.0, -720.0);
+            self.ball.state = BallState::Free;
+        }
         // Chute e passe exigem a bola perto dos pes (voleio: perto no ar).
         if near && intent.kick_pressed {
             let volley = if player.grounded { 0.0 } else { -260.0 };
@@ -560,7 +570,7 @@ impl World {
                 // folego acaba, ai a gravidade vence devagar.
                 #[allow(clippy::cast_precision_loss)]
                 let vigor = self.wall_climb_ticks as f32 / WALL_CLIMB_TICKS as f32;
-                self.player.vel.y = -WALL_CLIMB_SPEED * vigor;
+                self.player.vel.y = -WALL_CLIMB_SPEED * (0.45 + 0.55 * vigor);
                 self.wall_climb_ticks -= 1;
             } else if self.player.vel.y > WALL_SLIDE_MAX_FALL {
                 self.player.vel.y = WALL_SLIDE_MAX_FALL;

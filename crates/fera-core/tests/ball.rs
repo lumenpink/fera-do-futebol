@@ -187,3 +187,30 @@ fn passe_de_carrinho_para_perto() {
         world.ball().pos.x
     );
 }
+
+#[test]
+fn sobe_a_parede_levando_a_bola() {
+    let level = Level::parse(
+        "spawn 200 600\nsegment -200 600 600 600 ground\nsegment 600 600 600 220 ground\nsegment 600 220 1400 220 ground\n",
+    )
+    .expect("fase valida");
+    let mut world = World::new(level);
+    let mut holding = false;
+    let mut ball_on_top = false;
+    for _ in 0..120 * 10 {
+        let player = world.player();
+        let ground_press = player.grounded && player.pos.x > 420.0 && player.pos.x < 600.0;
+        if ground_press {
+            holding = true;
+        }
+        world.step(IntentState {
+            move_x: 1.0,
+            jump_pressed: ground_press,
+            jump_held: holding,
+            ..Default::default()
+        });
+        let ball = world.ball();
+        ball_on_top |= ball.pos.x > 620.0 && ball.pos.y < 300.0;
+    }
+    assert!(ball_on_top, "bola devia subir a parede junto");
+}
