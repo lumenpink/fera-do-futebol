@@ -77,3 +77,15 @@ fera-do-futebol/
   * Spec nova ou alterada entra por commit neste repo, com a árvore de
     decisão para a Natasha quando a mudança for de rumo. Nada de editar
     cópia no Drive.
+
+## Publicação contínua (2026-12-12)
+
+`https://fera.2lp.in` é servido pelo Caddy do obitwo a partir de um
+watcher (tulipa-infra, spec-121) que busca a branch `web` deste repo a
+cada 60 s e publica o conteúdo de `dist/` atomicamente. Contrato do
+lado do jogo: a branch `web` contém `dist/` com exatamente
+`index.html`, `mq_js_bundle.js`, `macroquad-gamepads-0.1.js` e
+`fera-app.wasm`. Publicar é rodar `tools/publish-web.sh`, que gera o
+build, atualiza a branch `web` e faz push; em até ~1 min o site
+reflete. Rollback é reverter o commit na branch `web`. O repo
+`tulipa-infra` é off-limits para a Blau: só leitura e tickets.
