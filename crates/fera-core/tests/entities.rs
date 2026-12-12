@@ -3,7 +3,11 @@
 use fera_core::{IntentState, Level, Segment, Surface, Vec2, World};
 
 fn seg(ax: f32, ay: f32, bx: f32, by: f32) -> Segment {
-    Segment { a: Vec2::new(ax, ay), b: Vec2::new(bx, by), surface: Surface::Ground }
+    Segment {
+        a: Vec2::new(ax, ay),
+        b: Vec2::new(bx, by),
+        surface: Surface::Ground,
+    }
 }
 
 fn level() -> Level {
@@ -23,8 +27,11 @@ fn level() -> Level {
 fn cone_derrubado_correndo_freia_sem_tirar_coracao() {
     let mut world = World::new(level());
     let mut slowed = false;
-    for _ in 0..120 * 3 {
-        world.step(IntentState { move_x: 1.0, ..Default::default() });
+    for _ in 0..120 * 2 {
+        world.step(IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        });
         if world.cones()[0].knocked && world.player().vel.x < 200.0 {
             slowed = true;
         }
@@ -42,7 +49,10 @@ fn bola_chutada_desmonta_zagueiro_e_abre_portao() {
     }
     // Chuta de longe: a bola derruba o cone, desmonta o zagueiro e
     // acerta o switch abrindo o portao.
-    world.step(IntentState { kick_pressed: true, ..Default::default() });
+    world.step(IntentState {
+        kick_pressed: true,
+        ..Default::default()
+    });
     for _ in 0..120 * 4 {
         world.step(IntentState::default());
     }

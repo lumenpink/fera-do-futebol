@@ -5,7 +5,7 @@ use crate::ball::{
     PASS_SPEED,
 };
 use crate::intent::{ActiveDevice, IntentState};
-use crate::level::{Level, Segment, Surface};
+use crate::level::{Cone, Defender, Level, Segment, Surface};
 use crate::player::{Player, PLAYER_HEIGHT, PLAYER_RADIUS, PLAYER_SLIDE_HEIGHT};
 use crate::vec2::Vec2;
 use crate::TICK_DT;
@@ -47,8 +47,12 @@ pub enum Event {
     Hurt { hearts_left: u8 },
     CheckpointReached,
     Continued,
+    ConeKnocked,
+    DefenderDown,
+    GateOpened,
 }
 
+#[allow(clippy::struct_excessive_bools)]
 pub struct World {
     level: Level,
     player: Player,
@@ -65,6 +69,9 @@ pub struct World {
     invulnerable_ticks: u32,
     checkpoint_pos: Vec2,
     checkpoint_reached: bool,
+    cones: Vec<Cone>,
+    defender: Defender,
+    gate_open: bool,
 }
 
 impl World {
@@ -73,6 +80,31 @@ impl World {
         let player = Player::new(level.spawn);
         let ball = Ball::at_feet(level.spawn, 1.0);
         let spawn = level.spawn;
+        let cones: Vec<Cone> = level
+            .cones
+            .iter()
+            .map(|pos| Cone {
+                pos: *pos,
+                knocked: false,
+            })
+            .collect();
+        let defender = level.defender.map_or(
+            Defender {
+                pos: Vec2::ZERO,
+                origin_x: 0.0,
+                patrol_width: 0.0,
+                dir: 1.0,
+                alive: false,
+            },
+            |(pos, patrol_width)| Defender {
+                pos,
+                origin_x: pos.x,
+                patrol_width,
+                dir: 1.0,
+                alive: true,
+            },
+        );
+        let gate_open = level.gate.is_none();
         Self {
             level,
             player,
@@ -89,6 +121,9 @@ impl World {
             invulnerable_ticks: 0,
             checkpoint_pos: spawn,
             checkpoint_reached: false,
+            cones,
+            defender,
+            gate_open,
         }
     }
 
@@ -100,6 +135,21 @@ impl World {
     #[must_use]
     pub fn ball(&self) -> &Ball {
         &self.ball
+    }
+
+    #[must_use]
+    pub fn cones(&self) -> &[Cone] {
+        &self.cones
+    }
+
+    #[must_use]
+    pub fn defender(&self) -> &Defender {
+        &self.defender
+    }
+
+    #[must_use]
+    pub fn gate_open(&self) -> bool {
+        self.gate_open
     }
 
     #[must_use]
@@ -173,6 +223,7 @@ impl World {
 
         self.player.pos = self.player.pos + self.player.vel * TICK_DT;
         self.collide(prev_pos, was_grounded);
+        self.update_entities();
         self.update_ball(intent);
         // Cair para fora da pista respawna no spawn, sem cair para sempre.
         let floor_y = self
@@ -198,6 +249,71 @@ impl World {
             self.events.push(Event::Respawned);
         }
         &self.events
+    }
+
+    fn hurt(&mut self, knockback: Vec2) {
+        if self.invulnerable_ticks > 0 {
+            return;
+        }
+        self.hearts = self.hearts.saturating_sub(1);
+        self.invulnerable_ticks = 180;
+        self.player.vel = knockback;
+        self.player.grounded = false;
+        self.events.push(Event::Hurt {
+            hearts_left: self.hearts,
+        });
+        if self.hearts == 0 {
+            self.hearts = 3;
+            self.player = Player::new(self.checkpoint_pos);
+            self.ball = Ball::at_feet(self.checkpoint_pos, 1.0);
+            self.events.push(Event::Continued);
+            self.events.push(Event::Respawned);
+        }
+    }
+
+    fn update_entities(&mut self) {
+        let player = self.player;
+        let ball = self.ball;
+        // Cones: correndo freia, carrinho ou bola derruba sem frear.
+        for cone in &mut self.cones {
+            if cone.knocked {
+                continue;
+            }
+            let player_hit = (player.pos - cone.pos).length() < 40.0;
+            let ball_hit = ball.vel.length() > 300.0 && (ball.pos - cone.pos).length() < 44.0;
+            if player_hit || ball_hit {
+                cone.knocked = true;
+                self.events.push(Event::ConeKnocked);
+                if player_hit && !player.sliding && !ball_hit {
+                    self.player.vel = self.player.vel * 0.35;
+                }
+            }
+        }
+        // Zagueiro de papelao patrulha; encostar tira coracao, bola desmonta.
+        if self.defender.alive {
+            self.defender.pos.x += self.defender.dir * 90.0 * TICK_DT;
+            if (self.defender.pos.x - self.defender.origin_x).abs() > self.defender.patrol_width {
+                self.defender.dir *= -1.0;
+                self.defender.pos.x =
+                    self.defender.origin_x + self.defender.patrol_width * -self.defender.dir;
+            }
+            if ball.vel.length() > 300.0 && (ball.pos - self.defender.pos).length() < 56.0 {
+                self.defender.alive = false;
+                self.events.push(Event::DefenderDown);
+            } else if (player.pos - self.defender.pos).length() < 44.0 {
+                let away = (player.pos.x - self.defender.pos.x).signum();
+                self.hurt(Vec2::new(away * 320.0, -380.0));
+            }
+        }
+        // KickSwitch abre o portao.
+        if !self.gate_open {
+            if let Some(switch) = self.level.kick_switch {
+                if ball.vel.length() > 300.0 && (ball.pos - switch).length() < 52.0 {
+                    self.gate_open = true;
+                    self.events.push(Event::GateOpened);
+                }
+            }
+        }
     }
 
     fn update_ball(&mut self, intent: IntentState) {
@@ -268,7 +384,12 @@ impl World {
     }
 
     fn collide_ball(&mut self) {
-        for segment in &self.level.segments {
+        let gate = if self.gate_open {
+            None
+        } else {
+            self.level.gate
+        };
+        for segment in self.level.segments.iter().copied().chain(gate) {
             if segment.surface == Surface::OneWay && self.ball.vel.y < 0.0 {
                 continue;
             }
@@ -286,9 +407,19 @@ impl World {
                     } else {
                         0.0
                     };
-                    // Atrito de rolamento no contato com o chao.
-                    let friction = if normal.y < -0.5 { 0.985 } else { 1.0 };
-                    self.ball.vel = tangent * friction + normal * bounce;
+                    // Atrito de rolamento: desaceleracao linear no chao.
+                    let tangent = if normal.y < -0.5 {
+                        let speed = tangent.length();
+                        let slowed = (speed - 260.0 * TICK_DT).max(0.0);
+                        if speed > f32::EPSILON {
+                            tangent * (slowed / speed)
+                        } else {
+                            tangent
+                        }
+                    } else {
+                        tangent
+                    };
+                    self.ball.vel = tangent + normal * bounce;
                     if self.ball.state == BallState::Kicked && normal.y > -0.5 {
                         self.ball.state = BallState::Free;
                     }
@@ -451,8 +582,13 @@ impl World {
 
         for _ in 0..3 {
             let mut pushed = false;
-            for seg in &self.level.segments {
-                if let Some((normal, depth)) = self.capsule_penetration(*seg, prev_pos) {
+            let gate = if self.gate_open {
+                None
+            } else {
+                self.level.gate
+            };
+            for seg in self.level.segments.iter().copied().chain(gate) {
+                if let Some((normal, depth)) = self.capsule_penetration(seg, prev_pos) {
                     self.player.pos = self.player.pos + normal * depth;
                     pushed = true;
                     let into = self.player.vel.dot(normal);

@@ -13,7 +13,7 @@ mod world;
 
 pub use ball::{Ball, BallState, BALL_RADIUS};
 pub use intent::{ActiveDevice, IntentState};
-pub use level::{Level, Segment, Surface};
+pub use level::{Cone, Defender, Level, Segment, Surface};
 pub use player::{Player, PLAYER_HEIGHT, PLAYER_RADIUS, PLAYER_SLIDE_HEIGHT};
 pub use vec2::Vec2;
 pub use world::{Event, World, GRAVITY, V_BASE, V_MAX};

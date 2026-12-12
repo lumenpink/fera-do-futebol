@@ -41,12 +41,31 @@ impl Segment {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Cone {
+    pub pos: Vec2,
+    pub knocked: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Defender {
+    pub pos: Vec2,
+    pub origin_x: f32,
+    pub patrol_width: f32,
+    pub dir: f32,
+    pub alive: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Level {
     pub segments: Vec<Segment>,
     pub spawn: Vec2,
     pub ball_spawner: Option<Vec2>,
     pub checkpoint: Option<Vec2>,
+    pub cones: Vec<Vec2>,
+    pub defender: Option<(Vec2, f32)>,
+    pub kick_switch: Option<Vec2>,
+    pub gate: Option<Segment>,
 }
 
 impl Level {
@@ -63,6 +82,10 @@ impl Level {
             spawn: Vec2::new(120.0, 560.0),
             ball_spawner: Some(Vec2::new(2850.0, 460.0)),
             checkpoint: Some(Vec2::new(2850.0, 460.0)),
+            cones: vec![Vec2::new(500.0, 560.0), Vec2::new(2920.0, 460.0)],
+            defender: Some((Vec2::new(3550.0, 760.0), 160.0)),
+            kick_switch: Some(Vec2::new(5820.0, 618.0)),
+            gate: Some(g(6000.0, 640.0, 6000.0, 440.0)),
             segments: vec![
                 // Plano inicial e descida longa.
                 g(-200.0, 560.0, 700.0, 560.0),

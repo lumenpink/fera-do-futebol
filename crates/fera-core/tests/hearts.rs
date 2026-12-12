@@ -12,6 +12,10 @@ fn pit_level() -> Level {
         spawn: Vec2::new(100.0, 300.0),
         ball_spawner: None,
         checkpoint: Some(Vec2::new(400.0, 300.0)),
+        cones: Vec::new(),
+        defender: None,
+        kick_switch: None,
+        gate: None,
     }
 }
 
