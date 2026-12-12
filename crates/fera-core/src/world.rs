@@ -284,12 +284,12 @@ impl World {
             }
             let player_hit = (player.pos - cone.pos).length() < 40.0;
             let ball_hit = ball.state == BallState::Kicked && (ball.pos - cone.pos).length() < 44.0;
-            if player_hit || ball_hit {
+            if ball_hit || (player_hit && player.sliding) {
                 cone.knocked = true;
                 self.events.push(Event::ConeKnocked);
-                if player_hit && !player.sliding && !ball_hit {
-                    self.player.vel = self.player.vel * 0.35;
-                }
+            } else if player_hit && !ball_hit {
+                // Tropeca e freia, mas o cone fica de pe.
+                self.player.vel = self.player.vel * 0.35;
             }
         }
         // Zagueiro de papelao patrulha; encostar tira coracao, bola desmonta.
@@ -335,6 +335,10 @@ impl World {
         }
         let feet = player.pos;
         let near = (self.ball.pos - feet).length() < 96.0;
+        if near && self.events.contains(&Event::Jumped) {
+            self.ball.vel = Vec2::new(player.vel.x + player.facing * 130.0, -650.0);
+            self.ball.state = BallState::Free;
+        }
         // Chute e passe exigem a bola perto dos pes (voleio: perto no ar).
         if near && intent.kick_pressed {
             let volley = if player.grounded { 0.0 } else { -260.0 };

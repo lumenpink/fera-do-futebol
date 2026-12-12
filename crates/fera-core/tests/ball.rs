@@ -45,31 +45,6 @@ fn carrinho_com_bola_vira_passe() {
 }
 
 #[test]
-fn pulo_deixa_bola_no_chao() {
-    let mut world = World::new(Level::greybox());
-    run(&mut world, IntentState::default(), 10);
-    world.step(IntentState {
-        jump_pressed: true,
-        jump_held: true,
-        ..Default::default()
-    });
-    run(
-        &mut world,
-        IntentState {
-            jump_held: true,
-            ..Default::default()
-        },
-        30,
-    );
-    assert!(!world.has_ball(), "no ar nao ha posse");
-    assert!(
-        world.ball().pos.y > 520.0,
-        "bola fica no chao: {:?}",
-        world.ball().pos
-    );
-}
-
-#[test]
 fn virar_de_direcao_deixa_bola_rolando_ate_parar() {
     let mut world = World::new(Level::greybox());
     let right = IntentState {
