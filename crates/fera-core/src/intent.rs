@@ -18,6 +18,7 @@ pub struct IntentState {
     pub jump_held: bool,
     pub slide_held: bool,
     pub kick_pressed: bool,
+    pub kick_held: bool,
     /// Mira vertical do chute em `[-1.0, 1.0]` (negativo = para cima).
     pub aim_y: f32,
     pub active_device: ActiveDevice,

@@ -214,3 +214,24 @@ fn sobe_a_parede_levando_a_bola() {
     }
     assert!(ball_on_top, "bola devia subir a parede junto");
 }
+
+#[test]
+fn chute_carregado_segurando_j() {
+    // Toque rapido: chute normal. Segurar: carrega e solta bem mais forte.
+    let mut tap = World::new(Level::greybox());
+    run(&mut tap, IntentState::default(), 10);
+    tap.step(IntentState { kick_pressed: true, kick_held: true, ..Default::default() });
+    tap.step(IntentState::default());
+    let tap_speed = tap.ball().vel.x;
+    assert!((800.0..1000.0).contains(&tap_speed), "toque normal: {tap_speed}");
+
+    let mut charged = World::new(Level::greybox());
+    run(&mut charged, IntentState::default(), 10);
+    charged.step(IntentState { kick_pressed: true, kick_held: true, ..Default::default() });
+    for _ in 0..72 {
+        charged.step(IntentState { kick_held: true, ..Default::default() });
+    }
+    assert!(charged.kick_charge() > 0.5, "carga visivel para o HUD");
+    charged.step(IntentState::default());
+    assert!(charged.ball().vel.x > 1250.0, "carregado: {}", charged.ball().vel.x);
+}
