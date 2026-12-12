@@ -12,7 +12,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 main_ref="$(git rev-parse --short HEAD)"
 git fetch -q origin web || true
-build_number=$(( $(git rev-list --count origin/web 2>/dev/null || echo 0) + 1 ))
+build_number=$(( $(git rev-list --count origin/web -- dist 2>/dev/null || echo 0) + 1 ))
 export FERA_BUILD="$build_number"
 ./tools/build-web.sh >/dev/null
 # Guarda os 4 arquivos do contrato fora da arvore.
