@@ -105,3 +105,7 @@ Espaço/W/↑ salta, S/↓ carrinho, R reinicia a pista.
   no meio — nunca girando até o chão (playtest 2026-12-11, #12).
 * Cair abaixo da pista respawna no spawn (evento `Respawned` no core),
   em vez de cair para sempre fora da tela.
+* M2 no shell: bola branca com gomos em nanquim, cones laranja que
+  tombam, zagueiro como caixa de papelão patrulhando, alvo do
+  KickSwitch, portão de grades, bandeira de checkpoint e corações no
+  HUD. Invulnerabilidade pisca o Pedro.
