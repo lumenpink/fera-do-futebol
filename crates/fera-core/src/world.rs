@@ -1,5 +1,6 @@
 //! Mundo: um tick determinístico de 120 Hz sobre polilinhas.
 
+use crate::ball::{Ball, BallState, BALL_GRAVITY, KICK_SPEED, KICK_TICKS, PASS_SPEED};
 use crate::intent::{ActiveDevice, IntentState};
 use crate::level::{Level, Segment, Surface};
 use crate::player::{Player, PLAYER_HEIGHT, PLAYER_RADIUS, PLAYER_SLIDE_HEIGHT};
@@ -36,11 +37,14 @@ pub enum Event {
     WallJumped,
     SlideStarted,
     Respawned,
+    Kicked,
+    BallLost,
 }
 
 pub struct World {
     level: Level,
     player: Player,
+    ball: Ball,
     tick: u64,
     events: Vec<Event>,
     coyote_ticks: u32,
@@ -55,9 +59,11 @@ impl World {
     #[must_use]
     pub fn new(level: Level) -> Self {
         let player = Player::new(level.spawn);
+        let ball = Ball::at_feet(level.spawn, 1.0);
         Self {
             level,
             player,
+            ball,
             tick: 0,
             events: Vec::new(),
             coyote_ticks: 0,
@@ -72,6 +78,16 @@ impl World {
     #[must_use]
     pub fn player(&self) -> &Player {
         &self.player
+    }
+
+    #[must_use]
+    pub fn ball(&self) -> &Ball {
+        &self.ball
+    }
+
+    #[must_use]
+    pub fn has_ball(&self) -> bool {
+        self.ball.state == BallState::Dribbling
     }
 
     #[must_use]
@@ -122,6 +138,7 @@ impl World {
 
         self.player.pos = self.player.pos + self.player.vel * TICK_DT;
         self.collide(prev_pos, was_grounded);
+        self.update_ball(intent);
         // Cair para fora da pista respawna no spawn, sem cair para sempre.
         let floor_y = self
             .level
@@ -131,11 +148,52 @@ impl World {
             .fold(f32::MIN, f32::max);
         if self.player.pos.y > floor_y + 300.0 {
             self.player = Player::new(self.level.spawn);
+            self.ball = Ball::at_feet(self.level.spawn, 1.0);
             self.double_jump_available = true;
             self.wall_normal = None;
             self.events.push(Event::Respawned);
         }
         &self.events
+    }
+
+    fn update_ball(&mut self, intent: IntentState) {
+        let player = self.player;
+        match self.ball.state {
+            BallState::Dribbling => {
+                let wall_jumped = self.events.contains(&Event::WallJumped);
+                let long_fall = !player.grounded && player.vel.y > 900.0;
+                if intent.kick_pressed {
+                    let volley = if player.grounded { 0.0 } else { -260.0 };
+                    self.ball.vel =
+                        Vec2::new(player.facing * KICK_SPEED, intent.aim_y * 460.0 + volley);
+                    self.ball.state = BallState::Kicked;
+                    self.ball.kick_ticks_left = KICK_TICKS;
+                    self.events.push(Event::Kicked);
+                } else if self.events.contains(&Event::SlideStarted) {
+                    self.ball.vel = Vec2::new(player.facing * PASS_SPEED, 0.0);
+                    self.ball.state = BallState::Kicked;
+                    self.ball.kick_ticks_left = KICK_TICKS;
+                    self.events.push(Event::Kicked);
+                } else if wall_jumped || long_fall {
+                    self.ball.vel = player.vel * 0.3;
+                    self.ball.state = BallState::Free;
+                    self.events.push(Event::BallLost);
+                } else {
+                    self.ball = Ball::at_feet(player.pos, player.facing);
+                }
+            }
+            BallState::Kicked | BallState::Free => {
+                self.ball.vel.y += BALL_GRAVITY * TICK_DT;
+                self.ball.pos = self.ball.pos + self.ball.vel * TICK_DT;
+                if self.ball.state == BallState::Kicked {
+                    self.ball.kick_ticks_left = self.ball.kick_ticks_left.saturating_sub(1);
+                    if self.ball.kick_ticks_left == 0 {
+                        self.ball.state = BallState::Free;
+                    }
+                }
+            }
+            BallState::Despawned => {}
+        }
     }
 
     fn ground_move(&mut self, intent: IntentState) {

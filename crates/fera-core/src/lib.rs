@@ -4,12 +4,14 @@
 //! alimenta ticks fixos de 120 Hz com `IntentState` e lê o estado do
 //! mundo para renderizar. Ver `docs/ADR-001` e `docs/SPEC-001`.
 
+mod ball;
 mod intent;
 mod level;
 mod player;
 mod vec2;
 mod world;
 
+pub use ball::{Ball, BallState, BALL_RADIUS};
 pub use intent::{ActiveDevice, IntentState};
 pub use level::{Level, Segment, Surface};
 pub use player::{Player, PLAYER_HEIGHT, PLAYER_RADIUS, PLAYER_SLIDE_HEIGHT};
