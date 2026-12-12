@@ -1,6 +1,9 @@
 //! Mundo: um tick determinístico de 120 Hz sobre polilinhas.
 
-use crate::ball::{Ball, BallState, BALL_GRAVITY, KICK_SPEED, KICK_TICKS, PASS_SPEED};
+use crate::ball::{
+    Ball, BallState, BALL_GRAVITY, BALL_RADIUS, BALL_RESTITUTION, KICK_SPEED, KICK_TICKS,
+    PASS_SPEED,
+};
 use crate::intent::{ActiveDevice, IntentState};
 use crate::level::{Level, Segment, Surface};
 use crate::player::{Player, PLAYER_HEIGHT, PLAYER_RADIUS, PLAYER_SLIDE_HEIGHT};
@@ -39,6 +42,8 @@ pub enum Event {
     Respawned,
     Kicked,
     BallLost,
+    BallCollected,
+    BallSpawned,
 }
 
 pub struct World {
@@ -185,14 +190,71 @@ impl World {
             BallState::Kicked | BallState::Free => {
                 self.ball.vel.y += BALL_GRAVITY * TICK_DT;
                 self.ball.pos = self.ball.pos + self.ball.vel * TICK_DT;
+                self.collide_ball();
                 if self.ball.state == BallState::Kicked {
                     self.ball.kick_ticks_left = self.ball.kick_ticks_left.saturating_sub(1);
                     if self.ball.kick_ticks_left == 0 {
                         self.ball.state = BallState::Free;
                     }
                 }
+                // Coleta: passar por cima da bola livre restaura a posse.
+                let feet = player.pos;
+                if self.ball.state == BallState::Free && (self.ball.pos - feet).length() < 52.0 {
+                    self.ball = Ball::at_feet(feet, player.facing);
+                    self.events.push(Event::BallCollected);
+                }
+                // Bola perdida no abismo some; spawner repoe.
+                let floor_y = self
+                    .level
+                    .segments
+                    .iter()
+                    .map(|segment| segment.a.y.max(segment.b.y))
+                    .fold(f32::MIN, f32::max);
+                if self.ball.pos.y > floor_y + 300.0 {
+                    self.ball.state = BallState::Despawned;
+                }
             }
-            BallState::Despawned => {}
+            BallState::Despawned => {
+                if let Some(spawner) = self.level.ball_spawner {
+                    self.ball = Ball {
+                        pos: spawner + Vec2::new(0.0, -BALL_RADIUS),
+                        vel: Vec2::ZERO,
+                        state: BallState::Free,
+                        kick_ticks_left: 0,
+                    };
+                    self.events.push(Event::BallSpawned);
+                }
+            }
+        }
+    }
+
+    fn collide_ball(&mut self) {
+        for segment in &self.level.segments {
+            if segment.surface == Surface::OneWay && self.ball.vel.y < 0.0 {
+                continue;
+            }
+            let closest = segment.closest_point(self.ball.pos);
+            let delta = self.ball.pos - closest;
+            let dist = delta.length();
+            if dist < BALL_RADIUS && dist > f32::EPSILON {
+                let normal = delta * (1.0 / dist);
+                self.ball.pos = closest + normal * BALL_RADIUS;
+                let vn = self.ball.vel.dot(normal);
+                if vn < 0.0 {
+                    let tangent = self.ball.vel - normal * vn;
+                    let bounce = if vn.abs() > 90.0 {
+                        -vn * BALL_RESTITUTION
+                    } else {
+                        0.0
+                    };
+                    // Atrito de rolamento no contato com o chao.
+                    let friction = if normal.y < -0.5 { 0.985 } else { 1.0 };
+                    self.ball.vel = tangent * friction + normal * bounce;
+                    if self.ball.state == BallState::Kicked && normal.y > -0.5 {
+                        self.ball.state = BallState::Free;
+                    }
+                }
+            }
         }
     }
 

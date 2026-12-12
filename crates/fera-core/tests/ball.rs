@@ -68,11 +68,17 @@ fn pulo_mantem_posse() {
 fn bola_chutada_quica_e_e_coletada_correndo() {
     let mut world = World::new(Level::greybox());
     run(&mut world, IntentState::default(), 10);
-    world.step(IntentState { kick_pressed: true, ..Default::default() });
+    world.step(IntentState {
+        kick_pressed: true,
+        ..Default::default()
+    });
     let mut min_ball_y = f32::MAX;
     let mut collected = false;
     for _ in 0..120 * 8 {
-        world.step(IntentState { move_x: 1.0, ..Default::default() });
+        world.step(IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        });
         min_ball_y = min_ball_y.min(world.ball().pos.y);
         collected |= world.has_ball();
     }
@@ -93,12 +99,15 @@ fn spawner_repoe_bola_perdida_no_abismo() {
     };
     let mut world = World::new(level);
     run(&mut world, IntentState::default(), 10);
-    world.step(IntentState { kick_pressed: true, ..Default::default() });
+    world.step(IntentState {
+        kick_pressed: true,
+        ..Default::default()
+    });
     let mut respawned = false;
     for _ in 0..120 * 6 {
         world.step(IntentState::default());
-        respawned |= world.ball().state == BallState::Free
-            && (world.ball().pos.x - 200.0).abs() < 60.0;
+        respawned |=
+            world.ball().state == BallState::Free && (world.ball().pos.x - 200.0).abs() < 60.0;
     }
     assert!(respawned, "spawner deveria repor a bola perdida");
 }

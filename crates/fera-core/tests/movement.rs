@@ -28,6 +28,7 @@ fn corrida_no_plano_tende_a_v_base_sem_passar() {
     let level = Level {
         segments: vec![seg(-200.0, 600.0, 4000.0, 600.0)],
         spawn: Vec2::new(100.0, 600.0),
+        ball_spawner: None,
     };
     let mut world = World::new(level);
     run(&mut world, right(), 240); // 2 s
@@ -47,6 +48,7 @@ fn descida_ganha_embalo_alem_de_v_base() {
             seg(1100.0, 700.0, 4000.0, 700.0),
         ],
         spawn: Vec2::new(100.0, 300.0),
+        ball_spawner: None,
     };
     let mut world = World::new(level);
     let mut max_speed = 0.0f32;
@@ -71,6 +73,7 @@ fn vertice_convexo_em_descida_nao_descola() {
             seg(800.0, 500.0, 3000.0, 500.0),
         ],
         spawn: Vec2::new(50.0, 200.0),
+        ball_spawner: None,
     };
     let mut world = World::new(level);
     let mut airborne_ticks = 0;
@@ -91,6 +94,7 @@ fn parede_a_v_max_nao_sofre_tunneling() {
             seg(1200.0, 600.0, 1200.0, 300.0),
         ],
         spawn: Vec2::new(100.0, 600.0),
+        ball_spawner: None,
     };
     let mut world = World::new(level);
     // Embala artificialmente ate perto de v_max e corre contra a parede.
@@ -114,6 +118,7 @@ fn sem_input_excesso_de_embalo_decai_e_para() {
             seg(1100.0, 700.0, 6000.0, 700.0),
         ],
         spawn: Vec2::new(100.0, 300.0),
+        ball_spawner: None,
     };
     let mut world = World::new(level);
     run(&mut world, right(), 300); // desce embalado
@@ -144,6 +149,7 @@ fn cair_para_fora_da_pista_respawna_no_spawn() {
     let level = Level {
         segments: vec![seg(-200.0, 300.0, 400.0, 300.0)],
         spawn: Vec2::new(100.0, 300.0),
+        ball_spawner: None,
     };
     let mut world = World::new(level);
     let mut respawned = false;
