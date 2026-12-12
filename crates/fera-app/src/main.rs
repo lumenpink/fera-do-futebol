@@ -264,8 +264,8 @@ impl Shell {
     }
 }
 
-#[allow(clippy::too_many_lines)]
 #[macroquad::main(window_conf)]
+#[allow(clippy::too_many_lines)]
 async fn main() {
     let mut shell = Shell::new();
     let mut gamepads = gamepads::Gamepads::new();
