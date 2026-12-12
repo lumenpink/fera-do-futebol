@@ -88,3 +88,13 @@ Antigravity (`agy`). Três fatos mudaram ou foram verificados em 2026-12-11:
     ou perde embalo de forma não corrigível com snap e projeção tangencial,
     a árvore é: ajustar snap/ângulos primeiro; depois testar sensor de chão
     duplo; só então reabrir este ADR.
+
+## Referência Fancy Pants (2026-12-12)
+
+Não há código aberto oficial do Fancy Pants Adventures para transpor:
+os projetos encontrados são recompilações/clones sem assets, e o
+original é Flash proprietário. Transpomos os princípios públicos da
+mecânica: aceleração e desaceleração graduais com derrapagem,
+momento conservado em curvas e descidas, carrinho que acelera na
+rampa, escalada de parede segurando o pulo e animação que lê a
+física (inclinação na rampa, squash/stretch, rastro de velocidade).

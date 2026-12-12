@@ -199,7 +199,7 @@ fn sobe_a_parede_levando_a_bola() {
     let mut ball_on_top = false;
     for _ in 0..120 * 10 {
         let player = world.player();
-        let ground_press = player.grounded && player.pos.x > 420.0 && player.pos.x < 600.0;
+        let ground_press = player.grounded && player.pos.x > 500.0 && player.pos.x < 600.0;
         if ground_press {
             holding = true;
         }

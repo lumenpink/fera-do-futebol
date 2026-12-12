@@ -13,10 +13,10 @@ use crate::TICK_DT;
 pub const GRAVITY: f32 = 1800.0;
 pub const V_BASE: f32 = 360.0;
 pub const V_MAX: f32 = 650.0;
-pub const RUN_ACCEL: f32 = 2400.0;
+pub const RUN_ACCEL: f32 = 1750.0;
 pub const BRAKE_ACCEL: f32 = 3200.0;
-pub const GROUND_FRICTION: f32 = 700.0;
-pub const AIR_ACCEL: f32 = 1500.0;
+pub const GROUND_FRICTION: f32 = 520.0;
+pub const AIR_ACCEL: f32 = 1150.0;
 pub const MAX_FALL: f32 = 1150.0;
 pub const SNAP_DISTANCE: f32 = 20.0;
 /// Normal com `y` abaixo disto é chão (ângulo ≤ 60° da horizontal).

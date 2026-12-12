@@ -474,6 +474,8 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         let (ax, ay) = to_screen(seg.a);
         let (bx, by) = to_screen(seg.b);
         draw_line(ax, ay, bx, by, 4.0 * scale, INK);
+        draw_circle(ax, ay, 2.2 * scale, INK);
+        draw_circle(bx, by, 2.2 * scale, INK);
         #[allow(clippy::cast_possible_truncation)]
         let steps = ((seg.b - seg.a).length() / 46.0) as i32;
         for i in 0..=steps.max(1) {
@@ -566,7 +568,7 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         );
     }
     draw_text(
-        "setas/AD move - espaco salta (2x = cambalhota) - S carrinho - J chuta - R reinicia",
+        "WASD/setas move - K salta (2x cambalhota) - S carrinho - J chuta/puxa - R reinicia",
         24.0,
         height - 24.0,
         24.0,
@@ -734,8 +736,22 @@ fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32),
     let facing = player.facing;
     let speed = player.vel.length();
     // Ponto local (x para frente, y para cima) -> mundo, com cambalhota.
+    // Inclinacao do corpo seguindo a rampa, como no Fancy Pants.
+    let slope_angle = if player.grounded {
+        player.ground_normal.x.atan2(-player.ground_normal.y) * 0.75
+    } else {
+        0.0
+    };
+    // Squash/stretch pela velocidade vertical.
+    let stretch = 1.0 + (-player.vel.y / 2600.0).clamp(-0.16, 0.22);
     let local = |x: f32, y: f32| -> (f32, f32) {
-        let (mut lx, mut ly) = (x * facing, -y);
+        let (mut lx, mut ly) = (x * facing, -y * stretch);
+        if slope_angle.abs() > 0.01 {
+            let (sin, cos) = slope_angle.sin_cos();
+            let cx = lx;
+            lx = cx * cos - ly * sin;
+            ly = cx * sin + ly * cos;
+        }
         if shell.flipping {
             let (sin, cos) = shell.flip_angle.sin_cos();
             let cx = lx;
@@ -785,6 +801,18 @@ fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32),
     line(hip, shoulder, 8.0, SHIRT);
     draw_circle(head.0, head.1, 12.0 * scale, PAPER);
     draw_circle_lines(head.0, head.1, 12.0 * scale, 2.5 * scale, INK);
+    // Rastro: linhas atras da cabeca proporcionais a velocidade.
+    if speed > 330.0 {
+        for i in 0..3 {
+            #[allow(clippy::cast_precision_loss)]
+            let back = (speed - 300.0) * 0.09 + i as f32 * 7.0;
+            #[allow(clippy::cast_precision_loss)]
+            let a = local(lean - 8.0, 62.0 + i as f32 * 7.0);
+            #[allow(clippy::cast_precision_loss)]
+            let b = local(lean - 8.0 - back, 62.0 + i as f32 * 7.0);
+            line(a, b, 2.0, PAUTA);
+        }
+    }
     // Cabelo espetado.
     for i in -1_i32..=1 {
         #[allow(clippy::cast_precision_loss)]
