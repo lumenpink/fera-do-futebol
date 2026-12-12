@@ -253,3 +253,20 @@ fn chute_carregado_segurando_j() {
         charged.ball().vel.x
     );
 }
+
+#[test]
+fn puxada_vira_a_bola_junto_com_o_personagem() {
+    // Manual, nao automatico: correndo para a direita, vira para a
+    // esquerda e toca J com a bola atras: ela e puxada para o novo lado.
+    let mut world = World::new(Level::greybox());
+    run(&mut world, IntentState::default(), 10);
+    run(&mut world, IntentState { move_x: 1.0, ..Default::default() }, 50);
+    // Vira e puxa.
+    world.step(IntentState { move_x: -1.0, kick_pressed: true, ..Default::default() });
+    assert!(world.ball().vel.x < -250.0, "puxada: {:?}", world.ball().vel);
+    run(&mut world, IntentState { move_x: -1.0, ..Default::default() }, 40);
+    assert!(
+        world.ball().pos.x < world.player().pos.x + 40.0,
+        "bola acompanha o novo sentido"
+    );
+}
