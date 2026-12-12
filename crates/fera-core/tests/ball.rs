@@ -97,7 +97,11 @@ fn virar_de_direcao_deixa_bola_rolando_ate_parar() {
     assert!(!world.has_ball(), "bola ficou para tras");
     // E eventualmente para sozinha.
     run(&mut world, IntentState::default(), 120 * 4);
-    assert!(world.ball().vel.length() < 30.0, "bola para: {:?}", world.ball().vel);
+    assert!(
+        world.ball().vel.length() < 30.0,
+        "bola para: {:?}",
+        world.ball().vel
+    );
 }
 
 #[test]

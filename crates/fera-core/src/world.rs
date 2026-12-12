@@ -48,6 +48,7 @@ pub enum Event {
     CheckpointReached,
     Continued,
     ConeKnocked,
+    BallTouched,
     DefenderDown,
     GateOpened,
 }
@@ -72,6 +73,7 @@ pub struct World {
     cones: Vec<Cone>,
     defender: Defender,
     gate_open: bool,
+    touch_cooldown_ticks: u32,
 }
 
 impl World {
@@ -124,6 +126,7 @@ impl World {
             cones,
             defender,
             gate_open,
+            touch_cooldown_ticks: 0,
         }
     }
 
@@ -318,68 +321,87 @@ impl World {
 
     fn update_ball(&mut self, intent: IntentState) {
         let player = self.player;
-        match self.ball.state {
-            BallState::Dribbling => {
-                let wall_jumped = self.events.contains(&Event::WallJumped);
-                let long_fall = !player.grounded && player.vel.y > 900.0;
-                if intent.kick_pressed {
-                    let volley = if player.grounded { 0.0 } else { -260.0 };
-                    self.ball.vel =
-                        Vec2::new(player.facing * KICK_SPEED, intent.aim_y * 460.0 + volley);
-                    self.ball.state = BallState::Kicked;
-                    self.ball.kick_ticks_left = KICK_TICKS;
-                    self.events.push(Event::Kicked);
-                } else if self.events.contains(&Event::SlideStarted) {
-                    self.ball.vel = Vec2::new(player.facing * PASS_SPEED, 0.0);
-                    self.ball.state = BallState::Kicked;
-                    self.ball.kick_ticks_left = KICK_TICKS;
-                    self.events.push(Event::Kicked);
-                } else if wall_jumped || long_fall {
-                    self.ball.vel = player.vel * 0.3;
-                    self.ball.state = BallState::Free;
-                    self.events.push(Event::BallLost);
-                } else {
-                    self.ball = Ball::at_feet(player.pos, player.facing);
-                }
+        if self.ball.state == BallState::Despawned {
+            if let Some(spawner) = self.level.ball_spawner {
+                self.ball = Ball {
+                    pos: spawner + Vec2::new(0.0, -BALL_RADIUS),
+                    vel: Vec2::ZERO,
+                    state: BallState::Free,
+                    kick_ticks_left: 0,
+                };
+                self.events.push(Event::BallSpawned);
             }
-            BallState::Kicked | BallState::Free => {
-                self.ball.vel.y += BALL_GRAVITY * TICK_DT;
-                self.ball.pos = self.ball.pos + self.ball.vel * TICK_DT;
-                self.collide_ball();
-                if self.ball.state == BallState::Kicked {
-                    self.ball.kick_ticks_left = self.ball.kick_ticks_left.saturating_sub(1);
-                    if self.ball.kick_ticks_left == 0 {
-                        self.ball.state = BallState::Free;
-                    }
-                }
-                // Coleta: passar por cima da bola livre restaura a posse.
-                let feet = player.pos;
-                if self.ball.state == BallState::Free && (self.ball.pos - feet).length() < 52.0 {
-                    self.ball = Ball::at_feet(feet, player.facing);
-                    self.events.push(Event::BallCollected);
-                }
-                // Bola perdida no abismo some; spawner repoe.
-                let floor_y = self
-                    .level
-                    .segments
-                    .iter()
-                    .map(|segment| segment.a.y.max(segment.b.y))
-                    .fold(f32::MIN, f32::max);
-                if self.ball.pos.y > floor_y + 300.0 {
-                    self.ball.state = BallState::Despawned;
-                }
+            return;
+        }
+        let feet = player.pos;
+        let near = (self.ball.pos - feet).length() < 96.0;
+        // Chute e passe exigem a bola perto dos pes (voleio: perto no ar).
+        if near && intent.kick_pressed {
+            let volley = if player.grounded { 0.0 } else { -260.0 };
+            self.ball.vel = Vec2::new(player.facing * KICK_SPEED, intent.aim_y * 460.0 + volley);
+            self.ball.state = BallState::Kicked;
+            self.ball.kick_ticks_left = KICK_TICKS;
+            self.events.push(Event::Kicked);
+        } else if near && self.events.contains(&Event::SlideStarted) {
+            self.ball.vel = Vec2::new(player.facing * PASS_SPEED, 0.0);
+            self.ball.state = BallState::Kicked;
+            self.ball.kick_ticks_left = KICK_TICKS;
+            self.events.push(Event::Kicked);
+        }
+        // Conducao por toquinhos, como num jogo: correndo e com a bola
+        // perto, Pedro toca ela para a frente; ela rola solta com a
+        // inercia, ele alcanca e toca de novo. Virar de direcao ou
+        // pular deixa a bola rolando ate parar; nada de bola grudada.
+        self.touch_cooldown_ticks = self.touch_cooldown_ticks.saturating_sub(1);
+        let ball_ahead = (self.ball.pos.x - feet.x) * player.facing > -16.0;
+        if player.grounded
+            && self.ball.state != BallState::Kicked
+            && self.touch_cooldown_ticks == 0
+            && player.vel.length() > 90.0
+            && (self.ball.pos - feet).length() < 58.0
+            && ball_ahead
+        {
+            self.ball.vel = Vec2::new(
+                player.vel.x * 1.05 + player.facing * 70.0,
+                player.vel.y.min(0.0) - 40.0,
+            );
+            self.touch_cooldown_ticks = 30;
+            self.events.push(Event::BallTouched);
+        }
+        self.ball.vel.y += BALL_GRAVITY * TICK_DT;
+        self.ball.pos = self.ball.pos + self.ball.vel * TICK_DT;
+        self.collide_ball();
+        if self.ball.state == BallState::Kicked {
+            self.ball.kick_ticks_left = self.ball.kick_ticks_left.saturating_sub(1);
+            if self.ball.kick_ticks_left == 0 {
+                self.ball.state = BallState::Free;
             }
-            BallState::Despawned => {
-                if let Some(spawner) = self.level.ball_spawner {
-                    self.ball = Ball {
-                        pos: spawner + Vec2::new(0.0, -BALL_RADIUS),
-                        vel: Vec2::ZERO,
-                        state: BallState::Free,
-                        kick_ticks_left: 0,
-                    };
-                    self.events.push(Event::BallSpawned);
-                }
+        }
+        // Posse e estado derivado: no chao e perto dos pes.
+        if self.ball.state != BallState::Kicked {
+            let controlled = player.grounded && (self.ball.pos - feet).length() < 84.0;
+            let was = self.ball.state;
+            self.ball.state = if controlled {
+                BallState::Dribbling
+            } else {
+                BallState::Free
+            };
+            if controlled && was == BallState::Free {
+                self.events.push(Event::BallCollected);
             }
+            if !controlled && was == BallState::Dribbling {
+                self.events.push(Event::BallLost);
+            }
+        }
+        // Bola perdida no abismo some; spawner repoe.
+        let floor_y = self
+            .level
+            .segments
+            .iter()
+            .map(|segment| segment.a.y.max(segment.b.y))
+            .fold(f32::MIN, f32::max);
+        if self.ball.pos.y > floor_y + 300.0 {
+            self.ball.state = BallState::Despawned;
         }
     }
 
