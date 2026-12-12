@@ -507,16 +507,29 @@ impl World {
         if player.grounded
             && self.ball.state != BallState::Kicked
             && self.touch_cooldown_ticks == 0
-            && player.vel.length() > 90.0
-            && (self.ball.pos - feet).length() < 58.0
+            && player.vel.x * player.facing > 90.0
+            && (self.ball.pos - feet).length() < 74.0
             && ball_ahead
         {
             self.ball.vel = Vec2::new(
-                player.vel.x * 1.05 + player.facing * 70.0,
+                player.vel.x * 0.96 + player.facing * 42.0,
                 player.vel.y.min(0.0) - 40.0,
             );
-            self.touch_cooldown_ticks = 30;
+            self.touch_cooldown_ticks = 18;
             self.events.push(Event::BallTouched);
+        }
+        // Controle de conducao: perto dos pes e sem ter sido chutada, a
+        // bola perde o excesso de velocidade em relacao ao Pedro. Nao
+        // gruda nem puxa de volta; so nao foge sozinha.
+        let ball_ahead_now = (self.ball.pos.x - feet.x) * player.facing > -8.0;
+        if player.grounded
+            && self.ball.state != BallState::Kicked
+            && ball_ahead_now
+            && self.ball.vel.x * player.facing > player.vel.x * player.facing
+            && (self.ball.pos - feet).length() < 132.0
+        {
+            let target = player.vel.x * 1.02;
+            self.ball.vel.x += (target - self.ball.vel.x) * 0.05;
         }
         self.ball.vel.y += BALL_GRAVITY * TICK_DT;
         self.ball.pos = self.ball.pos + self.ball.vel * TICK_DT;
@@ -582,7 +595,12 @@ impl World {
                     // Atrito de rolamento: desaceleracao linear no chao.
                     let tangent = if normal.y < -0.5 {
                         let speed = tangent.length();
-                        let slowed = (speed - 260.0 * TICK_DT).max(0.0);
+                        let friction = if self.ball.state == BallState::Kicked {
+                            150.0
+                        } else {
+                            380.0
+                        };
+                        let slowed = (speed - friction * TICK_DT).max(0.0);
                         if speed > f32::EPSILON {
                             tangent * (slowed / speed)
                         } else {

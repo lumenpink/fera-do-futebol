@@ -355,3 +355,23 @@ fn bicicleta_na_cambalhota_chuta_forte() {
         world.ball().vel
     );
 }
+
+#[test]
+fn conducao_firme_nao_perde_a_bola_correndo() {
+    let level = Level::parse(
+        "spawn 120 560\nsegment -200 560 700 560 ground\nsegment 700 560 1400 900 ground\nsegment 1400 900 3000 900 ground\n",
+    )
+    .expect("fase valida");
+    let mut world = World::new(level);
+    run(&mut world, IntentState::default(), 10);
+    let mut max_gap = 0.0f32;
+    for _ in 0..120 * 4 {
+        world.step(IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        });
+        let gap = (world.ball().pos - world.player().pos).length();
+        max_gap = max_gap.max(gap);
+    }
+    assert!(max_gap < 130.0, "bola nao foge conduzindo: gap {max_gap}");
+}
