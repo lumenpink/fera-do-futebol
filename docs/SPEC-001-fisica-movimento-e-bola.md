@@ -272,3 +272,7 @@ excesso de embalo decai em ~0,6 s.
 * Bola livre colide como círculo de raio 12 contra os mesmos segmentos,
   restituição 0,72 e atrito de rolamento; abaixo da pista ela some
   (`Despawned`) e o spawner repõe uma nova no ponto dele.
+* Checkpoint do greybox fica no platô do half-pipe; passar por ele
+  grava o ponto de retorno. Cair no abismo custa 1 coração e volta ao
+  checkpoint (ou spawn); zerar os corações é Continue: volta ao
+  checkpoint com 3 corações e bola nos pés.
