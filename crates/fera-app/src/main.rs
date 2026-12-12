@@ -233,6 +233,9 @@ struct Shell {
     run_phase: f32,
     flip_angle: f32,
     flipping: bool,
+    editing: bool,
+    edit_points: Vec<Vec2>,
+    exported: Option<String>,
 }
 
 impl Shell {
@@ -250,6 +253,9 @@ impl Shell {
             run_phase: 0.0,
             flip_angle: 0.0,
             flipping: false,
+            editing: false,
+            edit_points: Vec::new(),
+            exported: None,
         }
     }
 
@@ -258,6 +264,7 @@ impl Shell {
     }
 }
 
+#[allow(clippy::too_many_lines)]
 #[macroquad::main(window_conf)]
 async fn main() {
     let mut shell = Shell::new();
@@ -266,8 +273,59 @@ async fn main() {
     let mut prev_kick_held = false;
     let mut touch = TouchOverlay::default();
     loop {
-        if is_key_pressed(KeyCode::R) {
+        if is_key_pressed(KeyCode::R) && !shell.editing {
             shell.reset();
+        }
+        if is_key_pressed(KeyCode::E) {
+            shell.editing = !shell.editing;
+            shell.edit_points.clear();
+            shell.exported = None;
+        }
+        if shell.editing {
+            let (width, height) = (screen_width(), screen_height());
+            let scale = (width / 1280.0).min(height / 720.0);
+            let (mx, my) = mouse_position();
+            let cursor = screen_to_world(mx, my, width, height, scale, shell.camera);
+            if is_mouse_button_pressed(MouseButton::Left) {
+                shell.edit_points.push(cursor);
+            }
+            if is_key_pressed(KeyCode::Enter) && shell.edit_points.len() >= 2 {
+                let segments = chain_segments(&shell.edit_points);
+                shell.world.level_mut().segments.extend(segments);
+                shell.edit_points.clear();
+            }
+            if is_key_pressed(KeyCode::T) {
+                shell.world.level_mut().trophies.push(cursor);
+            }
+            if is_key_pressed(KeyCode::C) {
+                shell.world.level_mut().cones.push(cursor);
+            }
+            if is_key_pressed(KeyCode::Backspace) {
+                shell.world.level_mut().segments.pop();
+            }
+            if is_key_pressed(KeyCode::X) {
+                let text = shell.world.level().to_text();
+                println!("{text}");
+                shell.exported = Some(text);
+            }
+            // Camera livre no editor com as setas.
+            let pan = 700.0 * get_frame_time();
+            if is_key_down(KeyCode::Left) {
+                shell.camera.x -= pan;
+            }
+            if is_key_down(KeyCode::Right) {
+                shell.camera.x += pan;
+            }
+            if is_key_down(KeyCode::Up) {
+                shell.camera.y -= pan;
+            }
+            if is_key_down(KeyCode::Down) {
+                shell.camera.y += pan;
+            }
+            let render_pos = shell.world.player().pos;
+            draw(&shell, render_pos);
+            next_frame().await;
+            continue;
         }
         let jump_held =
             is_key_down(KeyCode::Space) || is_key_down(KeyCode::W) || is_key_down(KeyCode::Up);
@@ -345,6 +403,25 @@ async fn main() {
     }
 }
 
+fn screen_to_world(mx: f32, my: f32, width: f32, height: f32, scale: f32, camera: Vec2) -> Vec2 {
+    Vec2::new(
+        (mx - width / 2.0) / scale + camera.x,
+        (my - height / 2.0) / scale + camera.y,
+    )
+}
+
+fn chain_segments(points: &[Vec2]) -> Vec<fera_core::Segment> {
+    points
+        .windows(2)
+        .map(|pair| fera_core::Segment {
+            a: pair[0],
+            b: pair[1],
+            surface: fera_core::Surface::Ground,
+        })
+        .collect()
+}
+
+#[allow(clippy::too_many_lines)]
 fn draw(shell: &Shell, render_pos: Vec2) {
     clear_background(PAPER);
     let (width, height) = (screen_width(), screen_height());
@@ -393,6 +470,30 @@ fn draw(shell: &Shell, render_pos: Vec2) {
     }
 
     draw_entities(shell, &to_screen, scale);
+    if shell.editing {
+        for pair in shell.edit_points.windows(2) {
+            let (ax, ay) = to_screen(pair[0]);
+            let (bx, by) = to_screen(pair[1]);
+            draw_line(ax, ay, bx, by, 3.0 * scale, SHIRT);
+        }
+        for point in &shell.edit_points {
+            let (x, y) = to_screen(*point);
+            draw_circle(x, y, 6.0 * scale, SHIRT);
+        }
+        draw_text(
+            "EDITOR: clique marca ponto - Enter fecha cadeia - T trofeu - C cone - Backspace desfaz - X exporta - E sai",
+            24.0,
+            height - 56.0,
+            24.0,
+            SHIRT,
+        );
+        if let Some(exported) = &shell.exported {
+            for (i, line) in exported.lines().take(18).enumerate() {
+                #[allow(clippy::cast_precision_loss)]
+                draw_text(line, 24.0, 180.0 + i as f32 * 20.0, 20.0, INK);
+            }
+        }
+    }
     if !shell.world.invulnerable() || (shell.world.tick() / 6) % 2 == 0 {
         draw_pedro(shell, render_pos, &to_screen, scale);
     }
@@ -569,10 +670,12 @@ fn draw_entities(shell: &Shell, to_screen: &dyn Fn(Vec2) -> (f32, f32), scale: f
             INK,
         );
         for i in 1..5 {
+            #[allow(clippy::cast_precision_loss)]
             let gx = x + i as f32 * 18.0 * scale;
             draw_line(gx, y, gx, y - 150.0 * scale, 1.0, PAUTA);
         }
         for i in 1..6 {
+            #[allow(clippy::cast_precision_loss)]
             let gy = y - i as f32 * 25.0 * scale;
             draw_line(x, gy, x + 90.0 * scale, gy, 1.0, PAUTA);
         }
@@ -742,7 +845,6 @@ mod tests {
         assert!(!press_edge(true, false), "soltando");
         assert!(press_edge(false, true), "segundo toque");
     }
-}
 
     #[test]
     fn editor_converte_tela_para_mundo_e_cadeia_em_segmentos() {

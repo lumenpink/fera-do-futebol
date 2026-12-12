@@ -197,6 +197,10 @@ impl World {
         &self.level
     }
 
+    pub fn level_mut(&mut self) -> &mut Level {
+        &mut self.level
+    }
+
     #[must_use]
     pub fn tick(&self) -> u64 {
         self.tick
