@@ -109,3 +109,7 @@ Espaço/W/↑ salta, S/↓ carrinho, R reinicia a pista.
   tombam, zagueiro como caixa de papelão patrulhando, alvo do
   KickSwitch, portão de grades, bandeira de checkpoint e corações no
   HUD. Invulnerabilidade pisca o Pedro.
+* Fundo sincronizado (#24): a pauta e a margem se movem junto com o
+  primeiro plano, sem paralaxe — os bonecos estão desenhados no
+  caderno, não flutuando sobre ele. Grade quadriculada leve nos dois
+  eixos, presa às coordenadas do mundo.
