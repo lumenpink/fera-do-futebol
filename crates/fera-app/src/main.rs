@@ -664,7 +664,10 @@ fn draw_pedro(shell: &Shell, feet: Vec2, to_screen: &dyn Fn(Vec2) -> (f32, f32),
 }
 #[cfg(test)]
 mod tests {
-    use super::{camera_target, intent_from_keys, merge_intents, press_edge, stick_intent, Keys};
+    use super::{
+        camera_target, chain_segments, intent_from_keys, merge_intents, press_edge,
+        screen_to_world, stick_intent, Keys,
+    };
     use fera_core::Vec2;
 
     #[test]
@@ -738,5 +741,19 @@ mod tests {
         assert!(!press_edge(true, true), "segurando: sem repeat");
         assert!(!press_edge(true, false), "soltando");
         assert!(press_edge(false, true), "segundo toque");
+    }
+}
+
+    #[test]
+    fn editor_converte_tela_para_mundo_e_cadeia_em_segmentos() {
+        let world = screen_to_world(640.0, 360.0, 1280.0, 720.0, 1.0, Vec2::new(100.0, 200.0));
+        assert_eq!(world, Vec2::new(100.0, 200.0));
+        let segments = chain_segments(&[
+            Vec2::new(0.0, 0.0),
+            Vec2::new(100.0, 0.0),
+            Vec2::new(200.0, 50.0),
+        ]);
+        assert_eq!(segments.len(), 2);
+        assert_eq!(segments[1].b, Vec2::new(200.0, 50.0));
     }
 }
