@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **feat:** formato de fases em texto com parser (closes #26)
 - **feat:** Ato 1 com troféus e chegada (closes #27)
 - **feat:** editor de pontos no jogo (closes #28)
+- **chore:** build do M3 publicado pelo watcher (closes #29)
 - **fix:** cambalhota para frente, giro finito e respawn (closes #12)
 - **fix:** ciclo do wall-jump ganha altura com timing humano (closes #11)
 - **fix:** wall-jump com toque não perde altura (closes #10)
