@@ -386,6 +386,7 @@ impl World {
         }
     }
 
+    #[allow(clippy::too_many_lines)]
     fn update_ball(&mut self, intent: IntentState) {
         let player = self.player;
         if self.ball.state == BallState::Despawned {
