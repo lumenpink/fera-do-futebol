@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **fix:** condução mais firme (closes #41)
 - **chore:** build de toque de bola publicado (closes #42)
 - **fix:** K pula, puxada fácil, bola na escalada (closes #43)
+- **feat:** fluidez estilo Fancy Pants (closes #44)
 - **fix:** cambalhota para frente, giro finito e respawn (closes #12)
 - **fix:** ciclo do wall-jump ganha altura com timing humano (closes #11)
 - **fix:** wall-jump com toque não perde altura (closes #10)
