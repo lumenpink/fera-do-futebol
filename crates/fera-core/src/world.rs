@@ -53,6 +53,7 @@ pub enum Event {
     Continued,
     ConeKnocked,
     BallTouched,
+    BallPulled,
     TrophyCollected { count: u32 },
     Finished,
     DefenderDown,
@@ -416,6 +417,19 @@ impl World {
         {
             self.ball.vel = Vec2::new(player.facing * 90.0, -720.0);
             self.ball.state = BallState::Free;
+        }
+        // Puxada: bola atras dos pes e toque no chute puxa ela para a
+        // frente do novo sentido, controlada, sem disparar como chute.
+        let ball_behind = (self.ball.pos.x - feet.x) * player.facing < -10.0;
+        if player.grounded
+            && ball_behind
+            && (self.ball.pos - feet).length() < 150.0
+            && intent.kick_pressed
+        {
+            self.ball.vel = Vec2::new(player.facing * 500.0, -40.0);
+            self.ball.state = BallState::Free;
+            self.kick_charging = false;
+            self.events.push(Event::BallPulled);
         }
         // Chute carregado: apertar J perto da bola comeca a carregar,
         // soltar dispara. Toque rapido e o chute normal; segurar ate

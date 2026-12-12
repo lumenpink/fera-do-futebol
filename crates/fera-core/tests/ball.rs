@@ -260,11 +260,33 @@ fn puxada_vira_a_bola_junto_com_o_personagem() {
     // esquerda e toca J com a bola atras: ela e puxada para o novo lado.
     let mut world = World::new(Level::greybox());
     run(&mut world, IntentState::default(), 10);
-    run(&mut world, IntentState { move_x: 1.0, ..Default::default() }, 50);
+    run(
+        &mut world,
+        IntentState {
+            move_x: 1.0,
+            ..Default::default()
+        },
+        110,
+    );
     // Vira e puxa.
-    world.step(IntentState { move_x: -1.0, kick_pressed: true, ..Default::default() });
-    assert!(world.ball().vel.x < -250.0, "puxada: {:?}", world.ball().vel);
-    run(&mut world, IntentState { move_x: -1.0, ..Default::default() }, 40);
+    world.step(IntentState {
+        move_x: -1.0,
+        kick_pressed: true,
+        ..Default::default()
+    });
+    assert!(
+        (-650.0..-350.0).contains(&world.ball().vel.x),
+        "puxada controlada: {:?}",
+        world.ball().vel
+    );
+    run(
+        &mut world,
+        IntentState {
+            move_x: -1.0,
+            ..Default::default()
+        },
+        40,
+    );
     assert!(
         world.ball().pos.x < world.player().pos.x + 40.0,
         "bola acompanha o novo sentido"
