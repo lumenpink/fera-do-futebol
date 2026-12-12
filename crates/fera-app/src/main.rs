@@ -449,8 +449,9 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         )
     };
 
-    // Papel pautado preso ao mundo: a pauta se move junto com o
-    // primeiro plano, como desenho no caderno.
+    // Folha pautada arrancada de caderno espiral: linhas horizontais
+    // presas ao mundo (desenho no caderno), margem vermelha, furos do
+    // espiral e borda rasgada na esquerda da folha.
     let pauta_gap = 36.0 * scale;
     let offset_y = (height / 2.0 - shell.camera.y * scale).rem_euclid(pauta_gap);
     let mut y = offset_y;
@@ -458,15 +459,44 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         draw_line(0.0, y, width, y, 1.0, PAUTA);
         y += pauta_gap;
     }
-    let offset_x = (width / 2.0 - shell.camera.x * scale).rem_euclid(pauta_gap);
-    let mut x = offset_x;
-    while x < width {
-        draw_line(x, 0.0, x, height, 0.6, PAUTA);
-        x += pauta_gap;
+    // Margem vermelha da folha.
+    draw_line(96.0 * scale, 0.0, 96.0 * scale, height, 1.6, MARGEM);
+    // Borda rasgada: faixa esquerda com dentes irregulares.
+    let torn = Color::new(0.925, 0.906, 0.855, 1.0);
+    draw_rectangle(0.0, 0.0, 26.0 * scale, height, torn);
+    let mut ty = 0.0;
+    let mut tooth = 0;
+    while ty < height {
+        #[allow(clippy::cast_precision_loss)]
+        let wobble = ((tooth * 37) % 13) as f32;
+        draw_triangle(
+            vec2(26.0 * scale, ty),
+            vec2(26.0 * scale, ty + 18.0 * scale),
+            vec2((34.0 + wobble) * scale, ty + 9.0 * scale),
+            torn,
+        );
+        ty += 18.0 * scale;
+        tooth += 1;
     }
-    let (margem_x, _) = to_screen(Vec2::new(90.0, 0.0));
-    if margem_x > 0.0 && margem_x < width {
-        draw_line(margem_x, 0.0, margem_x, height, 1.5, MARGEM);
+    // Furos do espiral com o anel arrancado.
+    let mut hy = 42.0 * scale;
+    while hy < height {
+        draw_circle(
+            52.0 * scale,
+            hy,
+            11.0 * scale,
+            Color::new(0.85, 0.83, 0.78, 1.0),
+        );
+        draw_circle_lines(52.0 * scale, hy, 11.0 * scale, 2.0, PAUTA);
+        draw_circle(
+            52.0 * scale,
+            hy,
+            6.5 * scale,
+            Color::new(0.72, 0.70, 0.65, 1.0),
+        );
+        // Rasgo do furo ate a borda.
+        draw_line(26.0 * scale, hy, 46.0 * scale, hy - 3.0 * scale, 2.0, torn);
+        hy += 72.0 * scale;
     }
 
     // Terreno: a mesma polilinha da colisão, em nanquim com hachura.
