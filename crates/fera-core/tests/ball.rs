@@ -45,7 +45,7 @@ fn carrinho_com_bola_vira_passe() {
 }
 
 #[test]
-fn pulo_mantem_posse() {
+fn pulo_deixa_bola_no_chao() {
     let mut world = World::new(Level::greybox());
     run(&mut world, IntentState::default(), 10);
     world.step(IntentState {
@@ -61,7 +61,43 @@ fn pulo_mantem_posse() {
         },
         30,
     );
-    assert!(world.has_ball(), "pulo simples nao solta a bola");
+    assert!(!world.has_ball(), "no ar nao ha posse");
+    assert!(
+        world.ball().pos.y > 520.0,
+        "bola fica no chao: {:?}",
+        world.ball().pos
+    );
+}
+
+#[test]
+fn virar_de_direcao_deixa_bola_rolando_ate_parar() {
+    let mut world = World::new(Level::greybox());
+    let right = IntentState {
+        move_x: 1.0,
+        ..Default::default()
+    };
+    run(&mut world, right, 120);
+    assert!(world.has_ball(), "conduzindo correndo");
+    let turn_x = world.ball().pos.x;
+    // Vira para a esquerda: a bola segue rolando para a direita um tempo.
+    run(
+        &mut world,
+        IntentState {
+            move_x: -1.0,
+            ..Default::default()
+        },
+        30,
+    );
+    assert!(
+        world.ball().pos.x > turn_x + 20.0,
+        "bola continua com a inercia: {} -> {}",
+        turn_x,
+        world.ball().pos.x
+    );
+    assert!(!world.has_ball(), "bola ficou para tras");
+    // E eventualmente para sozinha.
+    run(&mut world, IntentState::default(), 120 * 4);
+    assert!(world.ball().vel.length() < 30.0, "bola para: {:?}", world.ball().vel);
 }
 
 #[test]
