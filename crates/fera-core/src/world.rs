@@ -283,7 +283,7 @@ impl World {
                 continue;
             }
             let player_hit = (player.pos - cone.pos).length() < 40.0;
-            let ball_hit = ball.vel.length() > 300.0 && (ball.pos - cone.pos).length() < 44.0;
+            let ball_hit = ball.state == BallState::Kicked && (ball.pos - cone.pos).length() < 44.0;
             if player_hit || ball_hit {
                 cone.knocked = true;
                 self.events.push(Event::ConeKnocked);
