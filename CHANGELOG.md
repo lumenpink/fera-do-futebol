@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **feat:** bola com posse, chute e passe de carrinho (closes #13)
 - **feat:** bola livre com quique, coleta e BallSpawner (closes #14)
 - **feat:** corações, checkpoint e Continue (closes #15)
+- **feat:** cones, zagueiro, KickSwitch e portão (closes #16)
 - **fix:** cambalhota para frente, giro finito e respawn (closes #12)
 - **fix:** ciclo do wall-jump ganha altura com timing humano (closes #11)
 - **fix:** wall-jump com toque não perde altura (closes #10)
