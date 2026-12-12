@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **docs:** specs 000-004 e ADRs 001-004 corrigidos como fonte única do projeto
 - **feat:** bola com posse, chute e passe de carrinho (closes #13)
+- **feat:** bola livre com quique, coleta e BallSpawner (closes #14)
 - **fix:** cambalhota para frente, giro finito e respawn (closes #12)
 - **fix:** ciclo do wall-jump ganha altura com timing humano (closes #11)
 - **fix:** wall-jump com toque não perde altura (closes #10)
