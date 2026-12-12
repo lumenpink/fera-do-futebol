@@ -22,16 +22,16 @@ cone 2920 460
 defender 3550 760 160
 switch 5820 618
 gate 6000 640 6000 440
-trophy 350 500
-trophy 1000 680
-trophy 1250 800
-trophy 1650 830
-trophy 2150 720
-trophy 2450 540
-trophy 2850 390
-trophy 3150 620
-trophy 3650 690
-trophy 4150 310
-trophy 4650 470
-trophy 5400 560
+trophy 350 430
+trophy 1000 600
+trophy 1250 710
+trophy 1650 740
+trophy 2150 630
+trophy 2450 460
+trophy 2850 320
+trophy 3150 540
+trophy 3650 610
+trophy 4150 240
+trophy 4650 390
+trophy 5000 540
 goal 6120 640
