@@ -340,8 +340,10 @@ async fn main() {
             next_frame().await;
             continue;
         }
-        let jump_held =
-            is_key_down(KeyCode::Space) || is_key_down(KeyCode::W) || is_key_down(KeyCode::Up);
+        let jump_held = is_key_down(KeyCode::Space)
+            || is_key_down(KeyCode::W)
+            || is_key_down(KeyCode::Up)
+            || is_key_down(KeyCode::K);
         let kick_held = is_key_down(KeyCode::J) || is_key_down(KeyCode::X);
         let keys = Keys {
             left: is_key_down(KeyCode::Left) || is_key_down(KeyCode::A),
@@ -533,7 +535,13 @@ fn draw(shell: &Shell, render_pos: Vec2) {
         );
     }
     if shell.world.has_ball() {
-        draw_text("com a bola - J chuta", 24.0, 140.0, 26.0, INK);
+        draw_text(
+            "com a bola - J chuta - virou? J puxa",
+            24.0,
+            140.0,
+            26.0,
+            INK,
+        );
     }
     let trophies_label = format!(
         "trofeus {} / {}",

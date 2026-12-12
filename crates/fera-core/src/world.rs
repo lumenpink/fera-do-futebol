@@ -420,15 +420,16 @@ impl World {
         // Pedro chuta a bola para cima colada na parede, como quem sobe
         // driblando com a sola.
         let climbing = self.wall_normal.is_some() && player.vel.y < -180.0;
-        if (self.ball.pos - feet).length() < 120.0
+        if (self.ball.pos - feet).length() < 150.0
             && (climbing || self.events.contains(&Event::WallJumped))
         {
-            self.ball.vel = Vec2::new(player.facing * 90.0, -720.0);
+            self.ball.vel = Vec2::new(player.facing * 40.0, -840.0);
             self.ball.state = BallState::Free;
         }
         // Cabecada: bola caindo na cabeca no ar sai para a frente.
         let head = feet + Vec2::new(0.0, -64.0);
         if !player.grounded
+            && self.wall_normal.is_none()
             && self.header_cooldown_ticks == 0
             && self.ball.state != BallState::Kicked
             && self.ball.vel.y > -120.0
@@ -452,10 +453,10 @@ impl World {
         let ball_behind = (self.ball.pos.x - feet.x) * player.facing < -10.0;
         if player.grounded
             && ball_behind
-            && (self.ball.pos - feet).length() < 150.0
+            && (self.ball.pos - feet).length() < 190.0
             && intent.kick_pressed
         {
-            self.ball.vel = Vec2::new(player.facing * 500.0, -40.0);
+            self.ball.vel = Vec2::new(player.facing * 560.0, -60.0);
             self.ball.state = BallState::Free;
             self.kick_charging = false;
             self.events.push(Event::BallPulled);
