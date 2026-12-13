@@ -415,6 +415,7 @@ impl World {
         if near && self.events.contains(&Event::Jumped) {
             self.ball.vel = Vec2::new(player.vel.x + player.facing * 130.0, -650.0);
             self.ball.state = BallState::Free;
+            self.header_cooldown_ticks = 36;
         }
         // Subir a parede levando a bola: no quique e durante a escalada,
         // Pedro chuta a bola para cima colada na parede, como quem sobe
@@ -425,17 +426,20 @@ impl World {
         {
             self.ball.vel = Vec2::new(player.facing * 40.0, -840.0);
             self.ball.state = BallState::Free;
+            self.header_cooldown_ticks = 36;
         }
         // Cabecada: bola caindo na cabeca no ar sai para a frente.
         let head = feet + Vec2::new(0.0, -64.0);
         if !player.grounded
             && self.wall_normal.is_none()
+            && !intent.kick_pressed
+            && !intent.kick_held
             && self.header_cooldown_ticks == 0
             && self.ball.state != BallState::Kicked
             && self.ball.vel.y > -120.0
             && (self.ball.pos - head).length() < 46.0
         {
-            self.ball.vel = Vec2::new(player.facing * 560.0, -300.0);
+            self.ball.vel = Vec2::new(player.facing * 640.0, -110.0);
             self.ball.state = BallState::Free;
             self.header_cooldown_ticks = 48;
             self.events.push(Event::Headed);
