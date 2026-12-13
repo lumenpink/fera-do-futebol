@@ -44,6 +44,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **fix:** número do build legível (closes #47)
 - **feat:** folha de caderno espiral arrancada (closes #48)
 - **chore:** build da folha publicado (closes #49)
+- **fix:** cabeçada não atrapalha no topo (closes #50)
 - **fix:** cambalhota para frente, giro finito e respawn (closes #12)
 - **fix:** ciclo do wall-jump ganha altura com timing humano (closes #11)
 - **fix:** wall-jump com toque não perde altura (closes #10)
