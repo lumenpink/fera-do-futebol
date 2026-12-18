@@ -41,6 +41,14 @@ se a Forgejo ler este arquivo pelo fallback, o job é pulado sem
 custo. Sem segredos: as dependências são todas públicas do
 crates.io, sem registro interno.
 
+Antes dos checks, o workflow instala a dependência de sistema do
+`fera-app`: `libudev-dev`. A cadeia do `gilrs` (gamepad) compila
+`libudev-sys` no Linux, e o runner puro do GitHub não traz o
+pacote — sem ele, o build script morre em `pkg-config` (provado
+no run 50316622105, o primeiro deste workflow; na máquina de
+desenvolvimento o pacote já existe, por isso o ciclo local não
+pegava).
+
 Como não há CI da Gambi neste repo, o portão de merge do PR que
 mexe neste workflow é o próprio ciclo local (fmt, clippy, test,
 build) e a prova final é o run do Actions disparado pelo push do

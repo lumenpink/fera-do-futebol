@@ -30,6 +30,15 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # Dependencia de sistema do fera-app: o gilrs (gamepad) compila
+      # libudev-sys no Linux e o runner puro do GitHub nao traz o
+      # pacote de desenvolvimento do libudev (pkg-config nao acha
+      # libudev.pc). Sem este passo o clippy morre no build script.
+      - name: "Install System Dependencies"
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libudev-dev
+
       - name: "Format Check"
         run: cargo fmt -- --check
 
