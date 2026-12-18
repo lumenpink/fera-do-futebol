@@ -39,6 +39,18 @@ fn espelho_roda_os_checks_do_workspace() {
 }
 
 #[test]
+fn espelho_instala_a_dependencia_de_sistema_do_gilrs() {
+    // O fera-app depende de gilrs (gamepad), cuja cadeia no Linux
+    // compila libudev-sys: sem o pacote libudev-dev do sistema, o
+    // build script morre em pkg-config no runner puro do GitHub
+    // (provado no run 50316622105; localmente o pacote já existe).
+    assert!(
+        espelho().contains("libudev-dev"),
+        "workflow deve instalar libudev-dev antes dos checks"
+    );
+}
+
+#[test]
 fn espelho_usa_runner_padrao_do_github() {
     let espelho = espelho();
     assert!(
