@@ -1,0 +1,43 @@
+# Checks pro GitHub Actions.
+# Contrato: docs/ci-e-espelho-github.md
+# O fera nao tem workflow canonico na Gambi: este e o unico workflow
+# de verificacao do repo e nasce dos comandos que o workspace ja usa
+# (fmt, clippy com warnings deny, testes e build), no runner padrao
+# do GitHub, sem imagem hermetica da fabrica e sem segredos — as dependencias sao
+# todas publicas do crates.io. A publicacao do jogo (build web +
+# watcher da branch web) nao roda aqui: e CD e fica em casa.
+name: CI (checks)
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  checks:
+    name: "Checks, Tests & Build"
+    # Guarda: se a Forgejo ler este arquivo pelo fallback, o job e pulado.
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Checkout repository"
+        uses: actions/checkout@v4
+
+      - name: "Setup Rust Toolchain"
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: "Format Check"
+        run: cargo fmt -- --check
+
+      - name: "Clippy Check (Zero Warnings)"
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: "Run Tests"
+        run: cargo test --workspace
+
+      - name: "Build"
+        run: cargo build --workspace
